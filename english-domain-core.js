@@ -21,28 +21,37 @@ const questionMap={listening:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17],main:[2
 function parseQuestions(value,note=false){if(value==null||String(value).trim()==='')return {numbers:[],valid:true};let s=String(value).trim().normalize('NFKC');if(note){const m=s.match(/^(\d{1,2})\s*번(?:\s*\([^\d]*\)|\s+[^\d]+)?$/);if(m)s=m[1];}if(/점|분|%|감점|배점/.test(s))return {numbers:[],valid:false};s=s.replace(/번/g,'').replace(/[~～–—]/g,'-').trim();if(!/^\d{1,2}(?:\s*-\s*\d{1,2})?(?:(?:\s*[,，/;]\s*|\s+)\d{1,2}(?:\s*-\s*\d{1,2})?)*$/.test(s))return {numbers:[],valid:false};s=s.replace(/\s*-\s*/g,'-');const numbers=new Set();for(const token of s.split(/[,，/;\s]+/)){const [a,b=a]=token.split('-').map(Number);if(a<1||b>45||b<a)return {numbers:[],valid:false};for(let n=a;n<=b;n++)numbers.add(n);}return {numbers:[...numbers],valid:true};}
 function examKey(r){const title=typeof r.exam_title==='string'?r.exam_title.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' '):'';return title?String(r.user_id||'')+'|'+title:null;}
 function noteResult(r){return r.p1_result==='오답 (X)'?'wrong':r.p1_result==='정답 (O)'?'correct':null;}
-function questionRates(notes){
- const observations=new Map(),conflicted=new Set();let unresolved=0,invalid=0;
- notes.forEach((note,index)=>{
-  const result=noteResult(note),parsed=parseQuestions(note.question_info,true);
-  if(!parsed.valid){invalid++;return;}
-  if(!result||!parsed.numbers.length){unresolved++;return;}
-  const exam=examKey(note),date=typeof note.test_date==='string'?note.test_date.trim():'';
-  for(const question of parsed.numbers){
-   const key=exam&&date?exam+'|'+date+'|'+question:'record:'+String(note.id??index)+'|'+question;
-   if(!observations.has(key))observations.set(key,{question,result});
-   else if(observations.get(key).result!==result)conflicted.add(key);
+function questionRatesFromReports(scores,allRecords=scores){
+ const analyses=scores.filter(r=>r.type==='score'&&r.record_kind!=='score_only');
+ const allAnalyses=allRecords.filter(r=>r.type==='score'&&r.record_kind!=='score_only');
+ const reportCounts=new Map(),reportKey=r=>{const key=examKey(r);if(!key)return null;const date=typeof r.exam_date==='string'?r.exam_date.trim():'';return key+'|'+(date||'date-unknown');};
+ for(const r of allAnalyses){const key=reportKey(r);if(key)reportCounts.set(key,(reportCounts.get(key)||0)+1);}
+ const questions=Array.from({length:45},(_,index)=>({question:index+1,correct:0,incorrect:0,total:0,correctRate:null}));
+ let reports=0,ambiguous=0,invalid=0;
+ for(const score of analyses){
+  const key=reportKey(score);if(key&&reportCounts.get(key)!==1){ambiguous++;continue;}
+  const fields=domains.map(domain=>{const loss=lossForEdit(score,domain.key);if(!loss||typeof loss!=='object'||Array.isArray(loss)||!Object.prototype.hasOwnProperty.call(loss,'nums'))return null;const parsed=parseQuestions(loss.nums);return {domain,loss,parsed};}).filter(Boolean);
+  const validFields=[];
+  for(const field of fields){
+   if(!field.parsed.valid||field.parsed.numbers.some(q=>!questionMap[field.domain.key].includes(q))){invalid++;continue;}
+   const counts=field.loss.assessment==null?null:assessed(field.loss.assessment,field.domain.size);
+   if(field.loss.assessment!=null&&(!counts||counts.total!==field.domain.size||counts.incorrect!==field.parsed.numbers.length)){invalid++;continue;}
+   validFields.push({...field,counts});
   }
- });
- const questions=Array.from({length:45},(_,index)=>({question:index+1,correct:0,incorrect:0,conflicts:0,total:0,correctRate:null}));
- for(const [key,value] of observations){
-  const stats=questions[value.question-1];
-  if(conflicted.has(key)){stats.conflicts++;continue;}
-  stats[value.result==='correct'?'correct':'incorrect']++;
-  stats.total++;
+  const wrong=new Set(validFields.flatMap(field=>field.parsed.numbers)),hasWrong=wrong.size>0;
+  if(!hasWrong)continue;
+  let hasMetrics=false;
+  for(const {domain,parsed} of validFields){
+   for(const question of questionMap[domain.key]){
+    const stats=questions[question-1];stats.total++;
+    if(wrong.has(question))stats.incorrect++;else stats.correct++;
+    hasMetrics=true;
+   }
+  }
+  if(hasMetrics)reports++;
  }
  for(const stats of questions)if(stats.total)stats.correctRate=100*stats.correct/stats.total;
- return {questions,unresolved,invalid,conflicts:conflicted.size,total:questions.reduce((sum,row)=>sum+row.total,0)};
+ return {questions,reports,ambiguous,invalid,total:questions.reduce((sum,row)=>sum+row.total,0)};
 }
 function deriveRates(scores,notes,domain,allRecords=[...scores,...notes]){
  scores=scores.filter(r=>r.record_kind!=='score_only');allRecords=allRecords.filter(r=>r.record_kind!=='score_only');
@@ -70,5 +79,5 @@ function deriveRates(scores,notes,domain,allRecords=[...scores,...notes]){
  let noteCorrect=0,noteWrong=0,noteConflicts=0;for(const values of observed.values()){if(values.size>1){noteConflicts++;continue;}if(values.has('wrong'))noteWrong++;else noteCorrect++;}
  const total=correct+incorrect;return {correct,incorrect,total,covered:explicit+estimated,explicit,estimated,excluded,invalid,conflicts,possible:scores.length*domain.size,correctRate:total?100*correct/total:null,errorRate:total?100*incorrect/total:null,noteCorrect,noteWrong,noteTotal:noteCorrect+noteWrong,noteConflicts,unmatched,unresolved};
 }
-const api={domains,assessed,parseInput,aggregate,suggestion,feedbackCandidates,lossForEdit,mergeLoss,parseQuestions,examKey,noteResult,questionRates,deriveRates,questionMap};if(typeof module==='object'&&module.exports)module.exports=api;else root.EnglishDomains=api;
+const api={domains,assessed,parseInput,aggregate,suggestion,feedbackCandidates,lossForEdit,mergeLoss,parseQuestions,examKey,noteResult,questionRatesFromReports,deriveRates,questionMap};if(typeof module==='object'&&module.exports)module.exports=api;else root.EnglishDomains=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
