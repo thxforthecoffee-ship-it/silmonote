@@ -230,29 +230,6 @@
       const vocabList = data.p2_words || data.word_vocab || data.vocab_list || '기록 없음';
       const questions = data.p4_questions || data.question_text || data.questions || '질문 없음';
 
-      const feedbackValue = note.teacher_comment || data.teacher_comment || data.comment || '';
-      const feedbackText = typeof feedbackValue === 'string' ? feedbackValue : '';
-
-      let feedbackHtml = '';
-      if (IS_ADMIN) {
-        feedbackHtml = `
-          <div class="teacher-box">
-            <div style="font-weight:bold; color:#1864ab;">💬 TEACHER'S COMMENT (선생님 피드백 작성)</div>
-            <textarea id="teacherCommentInput" placeholder="학생에게 전할 피드백이나 코멘트를 입력하세요...">${feedbackText}</textarea>
-            <button class="save-btn" onclick="saveTeacherComment()">피드백 저장하기 💾</button>
-            <div style="clear:both;"></div>
-          </div>
-        `;
-      } else {
-        const displayComment = feedbackText.trim() !== '' ? feedbackText : '아직 작성된 선생님 피드백이 없습니다.';
-        feedbackHtml = `
-          <div class="teacher-box">
-            <div style="font-weight:bold; color:#1864ab;">💬 TEACHER'S COMMENT (선생님 피드백)</div>
-            <div class="student-feedback-view">${displayComment}</div>
-          </div>
-        `;
-      }
-
       container.innerHTML = `
         <div class="paper-page">
           <div class="header-top">
@@ -366,19 +343,6 @@
         document.getElementById('editBtn').style.display = 'none';
         document.getElementById('deleteReqBtn').style.display = 'none';
       }
-    }
-
-    async function saveTeacherComment() {
-      if (!IS_ADMIN || !recordReady || mutationBusy) return;
-      mutationBusy = true;
-      const button = document.querySelector('.save-btn');
-      button.disabled = true;
-      try {
-        const comment = document.getElementById('teacherCommentInput').value;
-        await AppAccess.updateActive(supabaseClient, 'notes', noteId, { teacher_comment: comment }, true);
-        alert('피드백이 저장되었습니다.');
-      } catch (error) { alert(error.message); }
-      finally { mutationBusy = false; button.disabled = false; }
     }
 
     window.addEventListener('DOMContentLoaded', () => {

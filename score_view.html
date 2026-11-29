@@ -661,21 +661,7 @@
       </table>
 
 
-      <!-- TEACHER'S COMMENT -->
-      <div
-        class="section-title"
-        style="
-          background:#fff0f6;
-          border-color:#d63384;
-          color:#d63384;
-        "
-      >
-        TEACHER'S COMMENT (선생님 피드백)
-      </div>
-
-      <div id="commentContainer">
-        <!-- 스크립트로 동적 생성 -->
-      </div>
+      <div id="reviewContainer"></div>
 
 
       <!-- 버튼 -->
@@ -706,15 +692,6 @@
           📄 PDF 저장
         </button>
 
-        <button
-          type="button"
-          class="btn btn-primary"
-          id="saveCommentBtn"
-          style="display:none;"
-          onclick="saveTeacherComment()"
-        >
-          💾 선생님 피드백 저장하기
-        </button>
 
       </div>
 
@@ -1229,70 +1206,44 @@
         data.test_order || '-';
 
 
-      /* =======================================================
-         선생님 피드백
-         ======================================================= */
+      const areaOptions = [
+        { id: 'core', label: '1. 핵심 및 핵심 재료 요약' },
+        { id: 'types', label: '2. 유형별 손실 진단' },
+        { id: 'time', label: '3. 시간 배분 및 풀이 순서 기록' }
+      ];
 
-      const feedbackText =
-        data.teacher_comment || '';
-
-
-      const checkStatusEl =
-        document.getElementById(
-          'checkTeacherStatus'
-        );
-
-
-      if (
-        feedbackText.trim() !== ''
-      ) {
-
-        checkStatusEl.innerText =
-          '검토 완료 🟢';
-
-        checkStatusEl.style.color =
-          '#28a745';
-
-      } else {
-
-        checkStatusEl.innerText =
-          '검토 대기 중 🟡';
-
-        checkStatusEl.style.color =
-          '#ff9800';
-
+      let reviewedAreas = [];
+      try {
+        reviewedAreas = typeof data.teacher_area === 'string'
+          ? JSON.parse(data.teacher_area)
+          : (Array.isArray(data.teacher_area) ? data.teacher_area : []);
+      } catch (e) {
+        reviewedAreas = String(data.teacher_area || '').split(',').map(v => v.trim()).filter(Boolean);
       }
 
+      const checkStatusEl = document.getElementById('checkTeacherStatus');
+      const reviewedCount = areaOptions.filter(option => reviewedAreas.includes(option.id)).length;
+      if (checkStatusEl) {
+        checkStatusEl.innerText = reviewedCount === areaOptions.length
+          ? '검토 완료 🟢'
+          : (reviewedCount > 0 ? `검토 진행 중 🟡 (${reviewedCount}/${areaOptions.length})` : '검토 대기 중 🟡');
+        checkStatusEl.style.color = reviewedCount === areaOptions.length ? '#28a745' : '#ff9800';
+      }
 
-      const commentContainer =
-        document.getElementById(
-          'commentContainer'
-        );
-
-
-      if (IS_ADMIN) {
-
-        commentContainer.innerHTML = `
-          <textarea
-            id="teacherComment"
-            class="comment-box"
-            placeholder="선생님 피드백을 입력하고 저장해 주세요."
-          >${escapeHtml(feedbackText)}</textarea>
-        `;
-
-      } else {
-
-        const displayText =
-          feedbackText.trim() !== ''
-            ? feedbackText
-            : '아직 작성된 선생님 피드백이 없습니다.';
-
-        commentContainer.innerHTML = `
-          <div class="student-comment-box">
-            ${escapeHtml(displayText)}
+      const reviewContainer = document.getElementById('reviewContainer');
+      if (reviewContainer && IS_ADMIN) {
+        reviewContainer.innerHTML = `
+          <div class="section-title">영역별 검토 확인</div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px">
+            ${areaOptions.map(option => `
+              <label style="display:flex;align-items:center;gap:8px;padding:12px;border:1px solid #dee2e6;border-radius:8px;background:#f8f9fa;font-weight:700">
+                <input type="checkbox" name="reviewArea" value="${option.id}" ${reviewedAreas.includes(option.id) ? 'checked' : ''}>
+                ${option.label}
+              </label>
+            `).join('')}
           </div>
+          <button type="button" class="btn btn-primary" onclick="saveReviewAreas()">검토 확인 저장하기</button>
         `;
-
       }
 
 
@@ -1402,17 +1353,22 @@
        선생님 피드백 저장
        ========================================================= */
 
-    async function saveTeacherComment() {
+    async function saveReviewAreas() {
       if (!IS_ADMIN || !recordReady || mutationBusy) return;
       mutationBusy = true;
-      const button = document.getElementById('saveCommentBtn');
-      button.disabled = true;
+      const checked = Array.from(document.querySelectorAll('input[name="reviewArea"]:checked')).map(input => input.value);
       try {
-        const comment = document.getElementById('teacherComment').value;
-        await AppAccess.updateActive(supabaseClient, 'score_reports', scoreId, { teacher_comment: comment }, true);
-        alert('선생님 피드백이 저장되었습니다.');
-      } catch (error) { alert(error.message); }
-      finally { mutationBusy = false; button.disabled = false; }
+        await AppAccess.updateActive(supabaseClient, 'score_reports', scoreId, {
+          teacher_area: JSON.stringify(checked),
+          teacher_status: checked.length === 3 ? 'verified' : (checked.length > 0 ? 'in_progress' : 'pending')
+        }, true);
+        alert('영역별 검토 확인을 저장했습니다.');
+        location.reload();
+      } catch (error) {
+        alert(error.message);
+      } finally {
+        mutationBusy = false;
+      }
     }
 
     /* =========================================================

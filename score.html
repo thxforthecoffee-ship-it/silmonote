@@ -774,20 +774,6 @@
   </div>
 
 
-  <!-- Teacher's Comment -->
-
-  <div class="section-title" style="
-      background:#fff0f6;
-      border-color:#d63384;
-      color:#d63384;
-    ">
-    TEACHER'S COMMENT
-  </div>
-
-
-  <textarea id="teacherComment" rows="3" placeholder="선생님이 진단 후 작성해 주시는 총평 영역입니다." readonly style="background:#f8f9fa; cursor:not-allowed;"></textarea>
-
-
   </details><button type="submit" class="btn-submit">모의고사 기록 저장</button>
 
 </div>
@@ -1179,10 +1165,6 @@
 
     document.getElementById('nextGoal').value =
       data.next_goal || '';
-
-    document.getElementById('teacherComment').value =
-      data.teacher_comment || '';
-
 
     /* 듣기 병행 */
 
