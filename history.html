@@ -173,12 +173,18 @@ function renderTimeAllocation(){
  if(!identity?.isAdmin)return;
  $('timeAllocation').hidden=false;
  const body=$('timeAllocationRows');body.replaceChildren();
- const subset=periodRecords(),scores=subset.filter(r=>r.type==='score'&&r.record_kind!=='score_only').sort(compare),notes=subset.filter(r=>r.type==='note');
- const questionRates=EnglishDomains.questionRatesFromReports(scores,records).questions;
- const typeRates=EnglishDomains.domains.map(domain=>({
-  domain,
-  stats:EnglishDomains.deriveRates(scores,notes,domain,records)
- }));
+ const subset=periodRecords(),scores=subset.filter(r=>r.type==='score'&&r.record_kind!=='score_only').sort(compare),recentScores=records.filter(r=>r.type==='score'&&r.record_kind!=='score_only').sort(compareReport).slice(0,10),notes=records.filter(r=>r.type==='note');
+ const questionRates=EnglishDomains.questionRatesFromReports(recentScores,records).questions;
+ const typeRates=EnglishDomains.domains.map(domain=>{
+  const domainScores=recentScores.filter(score=>{
+   const loss=EnglishDomains.lossForEdit(score,domain.key);
+   if(!loss||typeof loss!=='object')return false;
+   if(EnglishDomains.assessed(loss.assessment,domain.size))return true;
+   const parsed=EnglishDomains.parseQuestions(loss.nums);
+   return parsed.valid&&parsed.numbers.length>0&&parsed.numbers.every(question=>EnglishDomains.questionMap[domain.key].includes(question));
+  });
+  return {domain,stats:EnglishDomains.deriveRates(domainScores,notes,domain,records)};
+ });
  let latest=null;
  for(const record of scores){
   if(!Array.isArray(record.time_allocation))continue;
@@ -196,7 +202,8 @@ function renderTimeAllocation(){
   const row=element('tr'),cell=element('td','기록된 시간 배분이 없습니다.');
   cell.colSpan=4;row.appendChild(cell);body.appendChild(row);return;
  }
- $('timeAllocationCoverage').textContent='최근 기록: '+(latest.record.exam_title||'제목 없음')+' · '+reportDateLabel(latest.record)+' · 누적 정답률'+(more.score?' · 이전 기록 있음':'');
+ const accuracyCoverage=recentScores.length===10?'최근 10개 모의고사 누적 정답률':'최근 '+recentScores.length+'개 모의고사 누적 정답률'+(more.score?' · 이전 기록을 더 불러오면 10개까지 반영':'');
+ $('timeAllocationCoverage').textContent='최근 기록: '+(latest.record.exam_title||'제목 없음')+' · '+reportDateLabel(latest.record)+' · '+accuracyCoverage;
  const formatTime=value=>{
   if(!present(value))return '미기록';
   const text=String(value).trim(),match=text.match(/^(\d+(?:\.\d+)?)\s*(분)?$/);
@@ -205,24 +212,25 @@ function renderTimeAllocation(){
   return (Number.isInteger(minutes)?String(minutes):minutes.toFixed(1))+'분';
  };
  const rangeRate=page=>{
-  const parsed=EnglishDomains.parseQuestions(page);
+  const parts=String(page).split('/');
+  const questionText=(parts.length>1?parts[parts.length-1]:parts[0]).trim().replace(/^(문항|문제)\s*/,'');
+  const parsed=EnglishDomains.parseQuestions(questionText);
   if(!parsed.valid||!parsed.numbers.length)return '자료 없음';
-  let correct=0,total=0;
-  let hasQuestionRates=true;
+  let correct=0,total=0,usedTypeRate=false,availableQuestions=0;
   for(const question of parsed.numbers){
    const stats=questionRates[question-1];
-   if(!stats||!stats.total){hasQuestionRates=false;continue;}
-   correct+=stats.correct;total+=stats.total;
+   if(stats&&stats.total){correct+=stats.correct;total+=stats.total;availableQuestions++;continue;}
+   const type=typeRates.find(({domain})=>EnglishDomains.questionMap[domain.key].includes(question));
+   if(!type||!type.stats.total||type.stats.correctRate===null)continue;
+   const observationsPerQuestion=type.stats.total/type.domain.size;
+   correct+=type.stats.correctRate/100*observationsPerQuestion;
+   total+=observationsPerQuestion;
+   usedTypeRate=true;availableQuestions++;
   }
-  if(hasQuestionRates&&total)return (100*correct/total).toFixed(1)+'%';
-  let weightedRate=0,questionCount=0;
-  for(const {domain,stats} of typeRates){
-   const count=parsed.numbers.filter(question=>EnglishDomains.questionMap[domain.key].includes(question)).length;
-   if(!count)continue;
-   if(!stats.total||stats.correctRate===null)return '자료 없음';
-   weightedRate+=stats.correctRate*count;questionCount+=count;
-  }
-  return questionCount?(weightedRate/questionCount).toFixed(1)+'% (유형 기준)':'자료 없음';
+  if(!total)return '자료 없음';
+  const partial=availableQuestions<parsed.numbers.length;
+  const basis=partial?' (집계 가능 '+availableQuestions+'/'+parsed.numbers.length+'문항)':usedTypeRate?' (유형 기준 포함)':'';
+  return (100*correct/total).toFixed(1)+'%'+basis;
  };
  for(const {item,page,order} of latest.entries){
   const row=element('tr');

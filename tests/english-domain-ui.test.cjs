@@ -6,15 +6,19 @@ test('period filter uses selected bounds, excludes unknown dates under a filter'
 test('admin timing table shows latest entries and cumulative accuracy by question range',()=>{
  const s=read('history.html'),host=new E('tbody'),section=new E('section'),coverage=new E('p');
  const nodes={timeAllocation:section,timeAllocationRows:host,timeAllocationCoverage:coverage,reportStart:{value:''},reportEnd:{value:''}};
- const rows=[
-  {type:'score',record_kind:'analysis',id:'1',exam_title:'최근 모의',created_at:'2026-04-02',time_allocation:[
-   {order:2,page:'18',time:'5',feel:'여유'},
-   {order:1,pageQuestion:'1-2',time:'8',feel:'빠듯'},
-   {order:3,page:'21',time:'4',feel:'보통'}
-  ],loss_listening:{nums:'1',assessment:{version:1,correct:16,incorrect:1}},loss_easy:{assessment:{version:1,correct:8,incorrect:2}}},
-  {type:'score',record_kind:'analysis',id:'2',exam_title:'이전 모의',created_at:'2026-04-01',time_allocation:[{order:1,page:'41-42',time:'7'}]},
-  {type:'score',record_kind:'score_only',id:'3',exam_title:'교사 입력',created_at:'2026-04-03',time_allocation:[{order:1,page:'1-17',time:'17'}]}
- ];
+ const rows=Array.from({length:11},(_,index)=>({
+  type:'score',record_kind:'analysis',id:String(index+1),exam_title:'모의 '+(index+1),created_at:'2026-04-'+String(11-index).padStart(2,'0'),
+  time_allocation:index===0?[
+   {order:2,page:'PAGE 7 / 41-42',time:'5',feel:'여유'},
+   {order:1,page:'페이지 3 / 1-2, 18-20번',time:'8',feel:'빠듯'},
+   {order:3,page:'PAGE 9 / 18-21',time:'4',feel:'보통'}
+  ]:[],
+  loss_listening:{nums:index===10?'1-17':'1',assessment:{version:1,correct:index===10?0:16,incorrect:index===10?17:1}},
+  loss_easy:{nums:'',assessment:{version:1,correct:index===10?0:8,incorrect:index===10?10:2}},
+  loss_grammar:{nums:'29',assessment:{version:1,correct:1,incorrect:1}},
+  loss_long:{nums:'41',assessment:{version:1,correct:1,incorrect:1}}
+ }));
+ rows.push({type:'score',record_kind:'score_only',id:'12',exam_title:'교사 입력',created_at:'2026-04-12',time_allocation:[{order:1,page:'1-17',time:'17'}]});
  const c=vm.createContext({
   identity:{isAdmin:true},
   $:id=>nodes[id],
@@ -23,17 +27,18 @@ test('admin timing table shows latest entries and cumulative accuracy by questio
   records:rows,
   EnglishDomains:D,
   compare:(a,b)=>b.created_at.localeCompare(a.created_at),
-  reportDateLabel:r=>r.created_at,
-  more:{score:true},
+  compareReport:(a,b)=>b.created_at.localeCompare(a.created_at),
+  reportDateLabel:r=>r.created_at.slice(0,10),
+  more:{score:false},
   present:v=>v!==null&&v!==undefined&&String(v).trim()!==''
  });
  vm.runInContext(s.slice(s.indexOf('function renderTimeAllocation('),s.indexOf('\nfunction scoreChartRecords(')),c);
  vm.runInContext('renderTimeAllocation()',c);
  assert.equal(section.hidden,false);
  assert.equal(host.children.length,3);
- assert.deepEqual(host.children.map(row=>row.children.map(cell=>cell.textContent)),[['1순','1-2','8분','50.0%'],['2순','18','5분','80.0% (유형 기준)'],['3순','21','4분','100.0% (유형 기준)']]);
- assert.match(coverage.textContent,/최근 기록: 최근 모의 · 2026-04-02 · 누적 정답률 · 이전 기록 있음/);
- assert.doesNotMatch(host.allText(),/이전 모의|교사 입력/);
+ assert.deepEqual(host.children.map(row=>row.children.map(cell=>cell.textContent)),[['1순','페이지 3 / 1-2, 18-20번','8분','68.0% (유형 기준 포함)'],['2순','PAGE 7 / 41-42','5분','50.0%'],['3순','PAGE 9 / 18-21','4분','80.0% (집계 가능 3/4문항)']]);
+ assert.match(coverage.textContent,/최근 기록: 모의 1 · 2026-04-11 · 최근 10개 모의고사 누적 정답률/);
+ assert.doesNotMatch(host.allText(),/모의 11|교사 입력/);
  const studentSection=new E('section'),studentBody=new E('tbody'),studentCoverage=new E('p');
  studentSection.hidden=true;
  nodes.timeAllocation=studentSection;nodes.timeAllocationRows=studentBody;nodes.timeAllocationCoverage=studentCoverage;
