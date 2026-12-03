@@ -3,24 +3,23 @@ class E{constructor(tag){this.tag=tag;this.children=[];this.textContent='';this.
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 test('report cards keep compact estimate label, unchanged suggestions and teacher originals without verbose diagnostics',()=>{const s=read('history.html'),host=new E('div'),element=(tag,v)=>{const e=new E(tag);e.textContent=v===undefined?'':String(v);return e};const c=vm.createContext({EnglishDomains:D,$:()=>host,element,present:v=>v!=null&&String(v).trim()!=='',reportSource:r=>element('p',r.exam_title),recordLink:(r,t)=>element('a',t),records:[]});vm.runInContext(s.slice(s.indexOf('function renderDomains('),s.indexOf('\nfunction renderPlans(')),c);c.rows=[{exam_title:'mock',type:'score',loss_grammar:{},loss_listening:{assessment:{version:1,correct:2,incorrect:1}},feedback:'듣기 대본 복습하세요.'},{exam_title:'legacy',type:'score',loss_long:{nums:'29',reason:'원문'}}];vm.runInContext('renderDomains(rows)',c);const out=host.allText();assert.match(out,/정답률 95.0% · 오답률 5.0%/);assert.match(out,/기록 기반 추정 정답률/);for(const removed of ['분모 20문항','분석지 2/2건','오답을 모두 기록했다는 가정','직접 입력 1 · 기록 추정 1','번호 해석 불가','노트 연결 제외','모아 제안 · 규칙 기반','미연결 노트의 기록 문항 기준','선택해서 작성한 노트 표본'])assert.equal(out.includes(removed),false);assert.match(out,/모아 제안/);assert.ok(out.includes('기록 기반 추정 결과를 참고한 연습안입니다. 실제 오답 누락 여부를 먼저 점검한 뒤, 기록된 오답부터 복습하세요. '+D.domains[0].plan));assert.match(out,/듣기 대본 복습하세요/);assert.match(out,/유형명 언급 기준/);assert.match(out,/이전 양식/);assert.match(out,/29 \/ 이유: 원문/);});
 test('period filter uses selected bounds, excludes unknown dates under a filter',()=>{const s=read('history.html'),nodes={reportStart:{value:'2026-10-01'},reportEnd:{value:'2026-10-31'}};const c=vm.createContext({$:id=>nodes[id],records:[{created_at:'2026-10-01T00:00:00Z'},{created_at:'2026-09-01T00:00:00Z'},{created_at:null}],Intl});const start=s.indexOf('function dateKey('),end=s.indexOf('function scoreDisplay(');vm.runInContext(s.slice(start,end),c);assert.equal(vm.runInContext('periodRecords().length',c),1);nodes.reportStart.value='2026-11-01';assert.equal(vm.runInContext('periodRecords().length',c),0);});
-test('admin timing table uses each student-reported order and keeps unclassified entries visible',()=>{
+test('admin timing table shows only the latest student entry with three requested columns',()=>{
  const s=read('history.html'),host=new E('tbody'),section=new E('section'),coverage=new E('p');
  const nodes={timeAllocation:section,timeAllocationRows:host,timeAllocationCoverage:coverage,reportStart:{value:''},reportEnd:{value:''}};
  const rows=[
-  {type:'score',record_kind:'analysis',id:'1',exam_title:'4월 모의',created_at:'2026-04-01',time_allocation:[
+  {type:'score',record_kind:'analysis',id:'1',exam_title:'최근 모의',created_at:'2026-04-02',time_allocation:[
    {order:2,page:'35-39',time:'8',feel:'여유'},
-   {order:1,pageQuestion:'18-20, 25-28, 43-45',time:'12',feel:'빠듯'},
-   {order:3,page:'내가 푼 구간',time:'',feel:''}
+   {order:1,pageQuestion:'18-20, 25-28, 43-45',time:'12',feel:'빠듯'}
   ]},
-  {type:'score',record_kind:'score_only',id:'2',exam_title:'교사 입력',created_at:'2026-04-02',time_allocation:[{order:1,page:'1-17',time:'17'}]}
+  {type:'score',record_kind:'analysis',id:'2',exam_title:'이전 모의',created_at:'2026-04-01',time_allocation:[{order:1,page:'41-42',time:'7'}]},
+  {type:'score',record_kind:'score_only',id:'3',exam_title:'교사 입력',created_at:'2026-04-03',time_allocation:[{order:1,page:'1-17',time:'17'}]}
  ];
  const c=vm.createContext({
   identity:{isAdmin:true},
   $:id=>nodes[id],
   element:(tag,value)=>{const e=new E(tag);e.textContent=value===undefined?'':String(value);return e},
   periodRecords:()=>rows,
-  EnglishDomains:D,
-  compareReport:(a,b)=>a.created_at===b.created_at?0:b.created_at.localeCompare(a.created_at),
+  compare:(a,b)=>b.created_at.localeCompare(a.created_at),
   reportDateLabel:r=>r.created_at,
   more:{score:true},
   present:v=>v!==null&&v!==undefined&&String(v).trim()!==''
@@ -28,16 +27,10 @@ test('admin timing table uses each student-reported order and keeps unclassified
  vm.runInContext(s.slice(s.indexOf('function renderTimeAllocation('),s.indexOf('\nfunction scoreChartRecords(')),c);
  vm.runInContext('renderTimeAllocation()',c);
  assert.equal(section.hidden,false);
- assert.equal(host.children.length,3);
- assert.deepEqual(host.children.map(row=>row.children[2].textContent),['1순','2순','3순']);
- assert.match(host.allText(),/쉬운 독해/);
- assert.ok(host.allText().includes('흐름 / 순서 / 삽입'));
- assert.match(host.allText(),/유형 미분류/);
- assert.match(host.allText(),/12분/);
- assert.match(host.allText(),/1순/);
- assert.match(host.allText(),/3순/);
- assert.match(coverage.textContent,/이전 성적 기록이 더 있어/);
- assert.doesNotMatch(host.allText(),/교사 입력/);
+ assert.equal(host.children.length,2);
+ assert.deepEqual(host.children.map(row=>row.children.map(cell=>cell.textContent)),[['1순','18-20, 25-28, 43-45','12분'],['2순','35-39','8분']]);
+ assert.match(coverage.textContent,/최근 기록: 최근 모의 · 2026-04-02 · 이전 기록 있음/);
+ assert.doesNotMatch(host.allText(),/이전 모의|교사 입력/);
  const studentSection=new E('section'),studentBody=new E('tbody'),studentCoverage=new E('p');
  studentSection.hidden=true;
  nodes.timeAllocation=studentSection;nodes.timeAllocationRows=studentBody;nodes.timeAllocationCoverage=studentCoverage;
@@ -46,7 +39,7 @@ test('admin timing table uses each student-reported order and keeps unclassified
  assert.equal(studentSection.hidden,true);
  assert.equal(studentBody.children.length,0);
 });
-test('compact admin accuracy route keeps timing table visible and loads the updated domain helper',()=>{const s=read('history.html');assert.ok(s.includes('#content>*:not(#scoreTrend):not(#accuracy):not(#timeAllocation)'));assert.ok(s.includes('#scoreTrend,body.admin-score-accuracy-only #accuracy,body.admin-score-accuracy-only #timeAllocation{display:block!important}'));assert.ok(s.includes('english-domain-core.js?v=20261203-time-allocation'));});
+test('compact admin accuracy route keeps timing table visible',()=>{const s=read('history.html');assert.ok(s.includes('#content>*:not(#scoreTrend):not(#accuracy):not(#timeAllocation)'));assert.ok(s.includes('#scoreTrend,body.admin-score-accuracy-only #accuracy,body.admin-score-accuracy-only #timeAllocation{display:block!important}'));});
 test('form restores valid counts including zero and keeps unsupported raw data untouched',()=>{const s=read('score.html'),host=new E('div'),c=vm.createContext({EnglishDomains:D,document:{getElementById:()=>host,createElement:t=>new E(t)}});vm.runInContext(s.slice(s.indexOf('  const assessmentDirty'),s.indexOf('  let originalLossData')),c);c.data={loss_grammar:{},loss_listening:{assessment:{version:1,correct:2,incorrect:0}},loss_main:{assessment:{version:99,correct:2,incorrect:0}}};vm.runInContext('renderAssessmentInputs(data)',c);const group=host.children[0];assert.equal(group.children[1].children[0].value,2);assert.equal(group.children[2].children[0].value,0);assert.equal(vm.runInContext('assessmentDirty.size',c),0);group.children[1].children[0].listeners.input();assert.equal(vm.runInContext("assessmentDirty.has('listening')",c),true);assert.match(host.allText(),/입력을 변경하지 않으면 원본을 보존/);});
 test('actual save assembly round-trips new, edited, blank and unsupported values',()=>{const s=read('score.html'),start=s.indexOf('      for (const domain of EnglishDomains.domains) {\n        reportData'),end=s.indexOf('      let savedId = scoreId;',start);assert(start>0&&end>start);const nodes={},reportData={};for(const d of D.domains){reportData['loss_'+d.key]={nums:'',reason:''};for(const k of ['correct','incorrect'])nodes['assessment_'+d.key+'_'+k]={value:''};}nodes.assessment_listening_correct.value='4';nodes.assessment_listening_incorrect.value='0';const c=vm.createContext({EnglishDomains:D,reportData,originalLossData:{},assessmentDirty:new Set(['listening']),document:{getElementById:id=>nodes[id]}});vm.runInContext(s.slice(start,end),c);assert.equal(D.aggregate([JSON.parse(JSON.stringify(reportData))],D.domains[0]).correctRate,100);assert.equal(reportData.loss_main.assessment,undefined);c.originalLossData=JSON.parse(JSON.stringify(reportData));c.reportData=Object.fromEntries(D.domains.map(d=>['loss_'+d.key,{nums:'',reason:''}]));nodes.assessment_listening_correct.value='3';nodes.assessment_listening_incorrect.value='1';vm.runInContext(s.slice(start,end),c);assert.equal(D.aggregate([c.reportData],D.domains[0]).correctRate,75);c.originalLossData.loss_main.assessment={version:99,unknown:'keep'};c.assessmentDirty.clear();vm.runInContext(s.slice(start,end),c);assert.equal(c.reportData.loss_main.assessment.unknown,'keep');nodes.assessment_listening_correct.value='';nodes.assessment_listening_incorrect.value='';c.assessmentDirty.add('listening');vm.runInContext(s.slice(start,end),c);assert.equal(c.reportData.loss_listening.assessment,null);});
 
