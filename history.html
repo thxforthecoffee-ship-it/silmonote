@@ -35,7 +35,7 @@
 #strategyPanel .strategy-legacy-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}#strategyPanel .strategy-editor-rows{display:grid;gap:12px}#strategyPanel .strategy-editor-row{display:grid;grid-template-columns:minmax(110px,160px) minmax(0,1fr) auto;gap:12px;align-items:end}#strategyPanel textarea{display:block;width:100%;min-height:70px;margin-top:6px;font:inherit;padding:10px;border:1px solid #bec9da;border-radius:8px;resize:vertical}#strategyPanel .strategy-legacy-fields textarea{min-height:120px}
 #strategyPanel .strategy-add{margin:12px 0 18px}#strategyPanel .strategy-editor-actions{display:flex;gap:8px;margin-top:16px}#strategyPanel .strategy-editor-actions button{min-width:80px}#strategyPanel .strategy-status:empty{display:none}
 .admin-priority-details{margin:8px 0;font-size:14px}.admin-priority-details>summary{font-size:14px}
-.accuracy-table{min-width:620px}.accuracy-question{font-variant-numeric:tabular-nums}.accuracy-rate{font-weight:700;color:#164f56}
+.accuracy-table{min-width:620px}.accuracy-question{font-variant-numeric:tabular-nums}.accuracy-rate{font-weight:700;color:#164f56}.time-allocation-table{min-width:780px}
 @media(max-width:650px){#strategyPanel .strategy-legacy-fields{grid-template-columns:1fr}#strategyPanel .strategy-timeline li{grid-template-columns:1fr;gap:3px}#strategyPanel .strategy-editor-row{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}#strategyPanel .strategy-editor-row label{grid-column:1}#strategyPanel .strategy-editor-row button{grid-column:2;grid-row:1/3}#strategyPanel .strategy-header{align-items:start}}
 @media print{#strategyPanel{display:none!important}}
 
@@ -61,6 +61,7 @@ body.admin-score-accuracy-only #scoreTrend,body.admin-score-accuracy-only #accur
 <section id="strategyPanel" class="panel no-print" hidden aria-label="현재 풀이 전략"></section>
 <section id="adminReview" class="panel" hidden aria-labelledby="adminReviewTitle"><div class="section-number">TEACHER REVIEW</div><h2 id="adminReviewTitle">다음 피드백 준비</h2><div id="adminRecent"></div><h3>먼저 볼 유형 · 최대 2개</h3><div id="adminRateCards" class="admin-review-grid"></div><h3>이번에 결정할 과제</h3><ol id="adminPriorities" class="admin-priorities"></ol><div class="admin-review-actions"><button id="reviewMore" type="button" hidden>이전 기록 더 불러오기</button></div></section>
 <section id="accuracy" class="panel" hidden aria-labelledby="accuracyTitle"><div class="section-number">STUDENT ACCURACY</div><h2 id="accuracyTitle">학생 문항별 · 유형별 정답률</h2><p id="accuracyCoverage" class="muted"></p><button id="accuracyMore" type="button" hidden>이전 기록 더 불러오기</button><h3>유형별 정답률</h3><div class="table-scroll"><table class="accuracy-table"><thead><tr><th scope="col">유형</th><th scope="col">문항 범위</th><th scope="col">정답률</th><th scope="col">집계 문항</th><th scope="col">자료 기준</th></tr></thead><tbody id="accuracyTypeRows"></tbody></table></div><h3>문항별 정답률</h3><p class="muted">학생이 저장한 분석 리포트의 영역별 오답 문항 번호를 기준으로 계산합니다. 입력된 영역에서 오답 번호가 아닌 문항은 정답으로 집계하고, 점수만 저장했거나 문항 지표가 확인되지 않는 리포트는 제외합니다.</p><div class="table-scroll"><table class="accuracy-table"><thead><tr><th scope="col">문항</th><th scope="col">유형</th><th scope="col">정답</th><th scope="col">오답</th><th scope="col">관측 수</th><th scope="col">정답률</th></tr></thead><tbody id="accuracyQuestionRows"></tbody></table></div><p id="accuracyQuestionSummary" class="muted"></p></section>
+<section id="timeAllocation" class="panel" hidden aria-labelledby="timeAllocationTitle"><div class="section-number">STUDENT TIME STRATEGY</div><h2 id="timeAllocationTitle">유형별 시간 배분 방법 및 풀이 순서</h2><p id="timeAllocationCoverage" class="muted"></p><p class="muted">학생이 분석지에 기록한 풀이 순서, 문항 구간, 소요 시간과 체감 여유를 표시합니다. 유형은 기록한 문항 번호로 분류하며, 여러 유형에 걸친 구간은 함께 표시합니다.</p><div class="table-scroll"><table class="time-allocation-table"><thead><tr><th scope="col">시험 / 기준일</th><th scope="col">유형</th><th scope="col">풀이 순서</th><th scope="col">풀이 구간 / 문항</th><th scope="col">소요 시간</th><th scope="col">체감 여유</th></tr></thead><tbody id="timeAllocationRows"></tbody></table></div></section>
 <section id="teacherAssignments" class="panel" hidden aria-label="관리자 개인 과제 기록"></section>
 <section id="scoreTrend" class="panel" aria-labelledby="trendTitle"><div class="section-number">01 / SCORE RECORD</div><h2 id="trendTitle">점수 흐름과 월별 기록</h2><p id="scoreChartCaption" class="report-caption" aria-live="polite"></p><div id="scoreChart" class="chart-frame"></div><div class="table-scroll"><table class="report-table"><thead><tr><th>기준 월</th><th>성적 기록</th><th>유효 점수</th><th>원점수 평균</th><th>최저 / 최고</th></tr></thead><tbody id="monthRows"></tbody></table></div></section>
 <section id="scoreTable" class="panel" aria-labelledby="scoreTitle"><h2 id="scoreTitle">기간 내 성적 기록</h2><p id="scoreTableCoverage" class="muted" role="status" hidden></p><div class="table-scroll"><table><thead><tr><th scope="col">기준 날짜 / 시험일</th><th scope="col">시험명</th><th scope="col">점수</th><th scope="col">등급</th><th scope="col">목표 점수</th><th scope="col">체감 난도</th></tr></thead><tbody id="scoreRows"></tbody></table></div><button id="scoreTableMore" class="primary no-print" type="button" hidden>이전 점수 더 불러오기</button></section>
@@ -168,6 +169,44 @@ function renderAccuracy(scores,subset){
  if(!questionSummary.total){const row=element('tr'),cell=element('td','저장된 분석 리포트 중 문항별 지표를 계산할 수 있는 기록이 없습니다.');cell.colSpan=6;row.appendChild(cell);questionRows.appendChild(row);}
  $('accuracyQuestionSummary').textContent='문항별 집계 '+questionSummary.total+'건 · 반영 리포트 '+questionSummary.reports+'건 · 중복·식별 불가로 제외 '+questionSummary.ambiguous+'건 · 영역 입력 오류 '+questionSummary.invalid+'건';
 }
+function renderTimeAllocation(){
+ if(!identity?.isAdmin)return;
+ $('timeAllocation').hidden=false;
+ const body=$('timeAllocationRows');body.replaceChildren();
+ const scores=periodRecords().filter(r=>r.type==='score'&&r.record_kind!=='score_only');
+ const entries=[];
+ for(const record of scores){
+  if(!Array.isArray(record.time_allocation))continue;
+  record.time_allocation.forEach((item,index)=>{
+   if(!item||typeof item!=='object'||Array.isArray(item))return;
+   const page=[item.pageQuestion,item.page,item.question,item.range].find(present)||'';
+   const order=Number(item.order);
+   const types=EnglishDomains.classifyQuestions(page);
+   entries.push({record,item,page,order:Number.isInteger(order)&&order>0?order:index+1,type:types.length>1?'복합 유형 · '+types.join(' / '):types[0]||'유형 미분류'});
+  });
+ }
+ entries.sort((a,b)=>compareReport(a.record,b.record)||a.order-b.order);
+ const period=$('reportStart').value||$('reportEnd').value?($('reportStart').value||'시작일 미지정')+' ~ '+($('reportEnd').value||'종료일 미지정'):'전체 기간';
+ $('timeAllocationCoverage').textContent=period+' · 분석지 '+scores.length+'건 중 시간 기록 '+entries.length+'개'+(more.score?' · 이전 성적 기록이 더 있어 추가로 불러오면 집계에 포함됩니다.':' · 불러온 성적 기록 전체 기준입니다.');
+ if(!entries.length){
+  const row=element('tr'),cell=element('td','선택한 기간에 학생이 기록한 시간 배분이 없습니다.');
+  cell.colSpan=6;row.appendChild(cell);body.appendChild(row);return;
+ }
+ const formatTime=value=>{
+  if(!present(value))return '미기록';
+  const text=String(value).trim(),match=text.match(/^(\d+(?:\.\d+)?)\s*(분)?$/);
+  if(!match)return text;
+  const minutes=Number(match[1]);
+  return (Number.isInteger(minutes)?String(minutes):minutes.toFixed(1))+'분';
+ };
+ for(const {record,item,page,order,type} of entries){
+  const row=element('tr');
+  const date=reportDateLabel(record),exam=record.exam_title||'제목 없음';
+  const values=[date+' · '+exam,type,order+'순',page||'미기록',formatTime(item.time),present(item.feel)?String(item.feel):'미기록'];
+  for(const value of values)row.appendChild(element('td',value));
+  body.appendChild(row);
+ }
+}
 function scoreChartRecords(){
  const start=$('reportStart').value,end=$('reportEnd').value;if(start&&end&&start>end)return [];
  return records.filter(r=>r.type==='score').map(r=>{
@@ -191,7 +230,7 @@ function renderReport(){
  renderScoreChart(chartRows);
  const months=new Map();for(const r of datedScores){const key=reportDateKey(r).slice(0,7);if(!months.has(key))months.set(key,[]);months.get(key).push(r);}
  const body=$('monthRows');body.replaceChildren(); for(const [month,rows] of months){const nums=rows.map(r=>numericScore(r.real_score)).filter(n=>n!==null);const tr=element('tr');for(const value of [month,rows.length+'건',nums.length+'건',nums.length?(nums.reduce((a,b)=>a+b,0)/nums.length).toFixed(1)+'점':'미기록',nums.length?Math.min(...nums)+' / '+Math.max(...nums)+'점':'미기록'])tr.appendChild(element('td',value));body.appendChild(tr);}if(!months.size){const tr=element('tr'),td=element('td','선택 기간의 분석지가 없습니다.');td.colSpan=5;tr.appendChild(td);body.appendChild(tr);}
- renderDomains(scores,subset);renderPlans(subset);renderAdminReview(scores,subset);renderAccuracy(scores,subset);
+ renderDomains(scores,subset);renderPlans(subset);renderAdminReview(scores,subset);renderAccuracy(scores,subset);renderTimeAllocation();
 }
 function renderScoreChart(rows){
  const host=$('scoreChart');host.replaceChildren();if(!rows.some(r=>numericScore(r.real_score)!==null)){host.appendChild(element('p','그래프로 표시할 점수가 아직 기록되지 않았습니다.','empty'));return;}
