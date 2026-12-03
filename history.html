@@ -173,8 +173,12 @@ function renderTimeAllocation(){
  if(!identity?.isAdmin)return;
  $('timeAllocation').hidden=false;
  const body=$('timeAllocationRows');body.replaceChildren();
- const scores=periodRecords().filter(r=>r.type==='score'&&r.record_kind!=='score_only').sort(compare);
+ const subset=periodRecords(),scores=subset.filter(r=>r.type==='score'&&r.record_kind!=='score_only').sort(compare),notes=subset.filter(r=>r.type==='note');
  const questionRates=EnglishDomains.questionRatesFromReports(scores,records).questions;
+ const typeRates=EnglishDomains.domains.map(domain=>({
+  domain,
+  stats:EnglishDomains.deriveRates(scores,notes,domain,records)
+ }));
  let latest=null;
  for(const record of scores){
   if(!Array.isArray(record.time_allocation))continue;
@@ -204,12 +208,21 @@ function renderTimeAllocation(){
   const parsed=EnglishDomains.parseQuestions(page);
   if(!parsed.valid||!parsed.numbers.length)return '자료 없음';
   let correct=0,total=0;
+  let hasQuestionRates=true;
   for(const question of parsed.numbers){
    const stats=questionRates[question-1];
-   if(!stats||!stats.total)continue;
+   if(!stats||!stats.total){hasQuestionRates=false;continue;}
    correct+=stats.correct;total+=stats.total;
   }
-  return total?(100*correct/total).toFixed(1)+'%':'자료 없음';
+  if(hasQuestionRates&&total)return (100*correct/total).toFixed(1)+'%';
+  let weightedRate=0,questionCount=0;
+  for(const {domain,stats} of typeRates){
+   const count=parsed.numbers.filter(question=>EnglishDomains.questionMap[domain.key].includes(question)).length;
+   if(!count)continue;
+   if(!stats.total||stats.correctRate===null)return '자료 없음';
+   weightedRate+=stats.correctRate*count;questionCount+=count;
+  }
+  return questionCount?(weightedRate/questionCount).toFixed(1)+'% (유형 기준)':'자료 없음';
  };
  for(const {item,page,order} of latest.entries){
   const row=element('tr');

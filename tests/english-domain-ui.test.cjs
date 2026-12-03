@@ -9,8 +9,9 @@ test('admin timing table shows latest entries and cumulative accuracy by questio
  const rows=[
   {type:'score',record_kind:'analysis',id:'1',exam_title:'최근 모의',created_at:'2026-04-02',time_allocation:[
    {order:2,page:'18',time:'5',feel:'여유'},
-   {order:1,pageQuestion:'1-2',time:'8',feel:'빠듯'}
-  ],loss_listening:{nums:'1',assessment:{version:1,correct:16,incorrect:1}}},
+   {order:1,pageQuestion:'1-2',time:'8',feel:'빠듯'},
+   {order:3,page:'21',time:'4',feel:'보통'}
+  ],loss_listening:{nums:'1',assessment:{version:1,correct:16,incorrect:1}},loss_easy:{assessment:{version:1,correct:8,incorrect:2}}},
   {type:'score',record_kind:'analysis',id:'2',exam_title:'이전 모의',created_at:'2026-04-01',time_allocation:[{order:1,page:'41-42',time:'7'}]},
   {type:'score',record_kind:'score_only',id:'3',exam_title:'교사 입력',created_at:'2026-04-03',time_allocation:[{order:1,page:'1-17',time:'17'}]}
  ];
@@ -29,8 +30,8 @@ test('admin timing table shows latest entries and cumulative accuracy by questio
  vm.runInContext(s.slice(s.indexOf('function renderTimeAllocation('),s.indexOf('\nfunction scoreChartRecords(')),c);
  vm.runInContext('renderTimeAllocation()',c);
  assert.equal(section.hidden,false);
- assert.equal(host.children.length,2);
- assert.deepEqual(host.children.map(row=>row.children.map(cell=>cell.textContent)),[['1순','1-2','8분','50.0%'],['2순','18','5분','자료 없음']]);
+ assert.equal(host.children.length,3);
+ assert.deepEqual(host.children.map(row=>row.children.map(cell=>cell.textContent)),[['1순','1-2','8분','50.0%'],['2순','18','5분','80.0% (유형 기준)'],['3순','21','4분','100.0% (유형 기준)']]);
  assert.match(coverage.textContent,/최근 기록: 최근 모의 · 2026-04-02 · 누적 정답률 · 이전 기록 있음/);
  assert.doesNotMatch(host.allText(),/이전 모의|교사 입력/);
  const studentSection=new E('section'),studentBody=new E('tbody'),studentCoverage=new E('p');
