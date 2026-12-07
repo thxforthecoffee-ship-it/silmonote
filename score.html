@@ -1129,6 +1129,10 @@
 
 
     const { data } = await AppAccess.loadActive(supabaseClient, 'score_reports', scoreId, true);
+    if (data.loss_main && Object.prototype.hasOwnProperty.call(data.loss_main, 'report_builder')) {
+      location.replace('report-builder.html?id=' + encodeURIComponent(scoreId));
+      return;
+    }
     originalLossData = data;
     renderAssessmentInputs(data);
 

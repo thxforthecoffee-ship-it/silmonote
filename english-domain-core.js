@@ -13,7 +13,21 @@ function assessed(value,size){if(!value||value.version!==1)return null;const c=v
 function parseInput(correct,incorrect,size){if(correct.trim()===''&&incorrect.trim()==='')return null;if(!/^\d+$/.test(correct.trim())||!/^\d+$/.test(incorrect.trim()))throw Error('정답·오답 수를 모두 0 이상의 정수로 입력하세요. 미확인 문항은 포함하지 마세요.');const value={version:1,correct:Number(correct),incorrect:Number(incorrect)};if(!assessed(value,size))throw Error('확인한 문항 수는 1~'+size+'문항이어야 합니다. 두 칸을 비우면 산출에서 제외됩니다.');return value;}
 function lossForEdit(row,key){if(!row.loss_grammar){if(key==='grammar')return null;if(key==='long')return row.loss_long2||null;}return row['loss_'+key]||null;}
 function mergeLoss(row,key,fields){const old=lossForEdit(row,key);const result={...(old&&typeof old==='object'&&!Array.isArray(old)?old:{}),...fields};if(key==='grammar'&&!row.loss_grammar&&row.loss_long)result.legacy_unclassified=row.loss_long;return result;}
-function aggregate(rows,domain){let correct=0,incorrect=0,covered=0;for(const r of rows){const a=assessed(lossForEdit(r,domain.key)?.assessment,domain.size);if(a){correct+=a.correct;incorrect+=a.incorrect;covered++;}}const total=correct+incorrect;return {correct,incorrect,total,covered,excluded:rows.length-covered,possible:rows.length*domain.size,correctRate:total?100*correct/total:null,errorRate:total?100*incorrect/total:null};}
+// Builder metadata must never turn a scoped exercise into a full-exam estimate.
+// Keep this check independent of ReportRecord to avoid a circular dependency.
+function hasReportBuilder(row){return Boolean(row&&row.loss_main&&typeof row.loss_main==='object'&&Object.prototype.hasOwnProperty.call(row.loss_main,'report_builder'));}
+function isPartialReport(row){
+ if(!hasReportBuilder(row))return false;
+ const value=row.loss_main.report_builder;
+ if(!value||typeof value!=='object'||Array.isArray(value)||value.version!==1)return true;
+ if(typeof value.limit_minutes!=='number'||!Number.isFinite(value.limit_minutes)||value.limit_minutes<1||value.limit_minutes>1440)return true;
+ const valid=items=>Array.isArray(items)&&items.every(q=>Number.isInteger(q)&&q>=1&&q<=45)&&new Set(items).size===items.length;
+ if(!['scope','wrong','unanswered','three_point'].every(key=>valid(value[key])))return true;
+ if(value.scope.length!==45||value.three_point.length!==10)return true;
+ const wrong=new Set(value.wrong);
+ return value.unanswered.some(q=>wrong.has(q));
+}
+function aggregate(rows,domain){rows=rows.filter(row=>!isPartialReport(row));let correct=0,incorrect=0,covered=0;for(const r of rows){const a=assessed(lossForEdit(r,domain.key)?.assessment,domain.size);if(a){correct+=a.correct;incorrect+=a.incorrect;covered++;}}const total=correct+incorrect;return {correct,incorrect,total,covered,excluded:rows.length-covered,possible:rows.length*domain.size,correctRate:total?100*correct/total:null,errorRate:total?100*incorrect/total:null};}
 function suggestion(domain,stats,hasLoss){if(!stats.total)return '자료가 부족해 취약 정도를 판단하지 않았습니다. '+(hasLoss?'저장된 오답·이유를 점검할 때 시도할 일반 연습: ':'정오답 수를 먼저 기록하세요. 이후 시도할 일반 연습: ')+domain.plan;return (stats.incorrect?'확인된 '+stats.total+'문항 중 오답 '+stats.incorrect+'문항을 우선 복습하세요. ':'확인된 '+stats.total+'문항에서는 오답이 없습니다. 미확인 문항까지 강점으로 단정하지 말고 근거 설명을 점검하세요. ')+domain.plan+' 다음 기록에서 같은 유형의 확인 문항 수와 결과를 함께 비교하세요.';}
 function feedbackCandidates(rows,domain){return rows.filter(r=>typeof r.feedback==='string'&&r.feedback.trim()&&domain.words.some(word=>r.feedback.includes(word)));}
 // Legacy rates are estimates: the English analysis form uses the standard 45-question layout.
@@ -22,14 +36,19 @@ function parseQuestions(value,note=false){if(value==null||String(value).trim()==
 function examKey(r){const title=typeof r.exam_title==='string'?r.exam_title.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' '):'';return title?String(r.user_id||'')+'|'+title:null;}
 function noteResult(r){return r.p1_result==='오답 (X)'?'wrong':r.p1_result==='정답 (O)'?'correct':null;}
 function questionRatesFromReports(scores,allRecords=scores){
- const analyses=scores.filter(r=>r.type==='score'&&r.record_kind!=='score_only');
- const allAnalyses=allRecords.filter(r=>r.type==='score'&&r.record_kind!=='score_only');
+ const analyses=scores.filter(r=>r.type==='score'&&r.record_kind!=='score_only'&&!isPartialReport(r));
+ const allAnalyses=allRecords.filter(r=>r.type==='score'&&r.record_kind!=='score_only'&&!isPartialReport(r));
  const reportCounts=new Map(),reportKey=r=>{const key=examKey(r);if(!key)return null;const date=typeof r.exam_date==='string'?r.exam_date.trim():'';return key+'|'+(date||'date-unknown');};
  for(const r of allAnalyses){const key=reportKey(r);if(key)reportCounts.set(key,(reportCounts.get(key)||0)+1);}
  const questions=Array.from({length:45},(_,index)=>({question:index+1,correct:0,incorrect:0,total:0,correctRate:null}));
  let reports=0,ambiguous=0,invalid=0;
  for(const score of analyses){
   const key=reportKey(score);if(key&&reportCounts.get(key)!==1){ambiguous++;continue;}
+  if(hasReportBuilder(score)){
+   const saved=score.loss_main.report_builder,noncorrect=new Set([...saved.wrong,...saved.unanswered]);
+   for(const question of saved.scope){const stats=questions[question-1];stats.total++;if(noncorrect.has(question))stats.incorrect++;else stats.correct++;}
+   reports++;continue;
+  }
   const fields=domains.map(domain=>{const loss=lossForEdit(score,domain.key);if(!loss||typeof loss!=='object'||Array.isArray(loss)||!Object.prototype.hasOwnProperty.call(loss,'nums'))return null;const parsed=parseQuestions(loss.nums);return {domain,loss,parsed};}).filter(Boolean);
   const validFields=[];
   for(const field of fields){
@@ -54,7 +73,7 @@ function questionRatesFromReports(scores,allRecords=scores){
  return {questions,reports,ambiguous,invalid,total:questions.reduce((sum,row)=>sum+row.total,0)};
 }
 function deriveRates(scores,notes,domain,allRecords=[...scores,...notes]){
- scores=scores.filter(r=>r.record_kind!=='score_only');allRecords=allRecords.filter(r=>r.record_kind!=='score_only');
+ scores=scores.filter(r=>r.record_kind!=='score_only'&&!isPartialReport(r));allRecords=allRecords.filter(r=>r.record_kind!=='score_only'&&!isPartialReport(r));
  const scoreCounts=new Map();for(const r of allRecords.filter(r=>r.type==='score')){const key=examKey(r);if(key)scoreCounts.set(key,(scoreCounts.get(key)||0)+1);}
  // Callers without type fields still get ambiguity protection for supplied analyses.
  if(!scoreCounts.size)for(const r of scores){const key=examKey(r);if(key)scoreCounts.set(key,(scoreCounts.get(key)||0)+1);}
@@ -62,6 +81,7 @@ function deriveRates(scores,notes,domain,allRecords=[...scores,...notes]){
  const targets=new Set(questionMap[domain.key]),usedNotes=new Set();let correct=0,incorrect=0,explicit=0,estimated=0,excluded=0,invalid=0,conflicts=0;
  for(const score of scores){const loss=lossForEdit(score,domain.key),counts=assessed(loss?.assessment,domain.size);const key=examKey(score);const linked=key&&scoreCounts.get(key)===1&&(!noteDates.has(key)||noteDates.get(key).size<=1)?notes.filter(n=>examKey(n)===key):[];
   if(counts){correct+=counts.correct;incorrect+=counts.incorrect;explicit++;for(const n of linked)usedNotes.add(n);continue;}
+  if(hasReportBuilder(score)){excluded++;continue;}
   if(loss?.assessment_status==='unassessed'){excluded++;continue;}
   const fields=Object.keys(score).filter(k=>/^loss_(listening|main|infer|flow|grammar|long|long2|easy)$/.test(k)&&!(k==='loss_long2'&&score.loss_grammar));
   if(!key||scoreCounts.get(key)!==1||!fields.length||/국어|수학|과학|사회|한국사/.test(score.exam_title||'')){excluded++;continue;}
@@ -79,5 +99,5 @@ function deriveRates(scores,notes,domain,allRecords=[...scores,...notes]){
  let noteCorrect=0,noteWrong=0,noteConflicts=0;for(const values of observed.values()){if(values.size>1){noteConflicts++;continue;}if(values.has('wrong'))noteWrong++;else noteCorrect++;}
  const total=correct+incorrect;return {correct,incorrect,total,covered:explicit+estimated,explicit,estimated,excluded,invalid,conflicts,possible:scores.length*domain.size,correctRate:total?100*correct/total:null,errorRate:total?100*incorrect/total:null,noteCorrect,noteWrong,noteTotal:noteCorrect+noteWrong,noteConflicts,unmatched,unresolved};
 }
-const api={domains,assessed,parseInput,aggregate,suggestion,feedbackCandidates,lossForEdit,mergeLoss,parseQuestions,examKey,noteResult,questionRatesFromReports,deriveRates,questionMap};if(typeof module==='object'&&module.exports)module.exports=api;else root.EnglishDomains=api;
+const api={domains,assessed,parseInput,aggregate,suggestion,feedbackCandidates,lossForEdit,mergeLoss,parseQuestions,examKey,noteResult,questionRatesFromReports,deriveRates,questionMap,hasReportBuilder,isPartialReport};if(typeof module==='object'&&module.exports)module.exports=api;else root.EnglishDomains=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

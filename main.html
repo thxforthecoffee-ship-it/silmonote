@@ -84,8 +84,8 @@
       <div class="card">
         <span class="card-step">STEP 1. 시험 직후</span>
         <h2>📊 실전 모의고사 종합 분석지</h2>
-        <p>회차별 점수 및 등급, 시간 배분(구간별 소요시간), 듣기 병행 여부 및 유형별 손실 원인을 정밀 진단합니다.</p>
-        <a href="score.html">분석지 작성 및 성적 기록 제출하기 ➔</a>
+        <p>문항별 결과와 풀이 시간을 기록하면 영역별 정답률·점수 손실을 담은 학생용 리포트가 자동으로 생성됩니다.</p>
+        <a href="report-builder.html">분석지 작성 및 성적 기록 제출하기 ➔</a>
       </div>
 
       <div class="card">
@@ -119,6 +119,10 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app-access.js"></script>
+<script src="english-domain-core.js?v=20261207-report-builder"></script>
+<script src="student-report-core.js?v=20261207-report-builder"></script>
+<script src="score-entry-core.js"></script>
+<script src="report-record.js?v=20261207-report-builder"></script>
   <script>
     const url = "https://eseybtzpccvlddpsgwgb.supabase.co";
     const key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzZXlidHpwY2N2bGRkcHNnd2diIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1ODgxODgsImV4cCI6MjEwMDE2NDE4OH0.Is4V1cqZgt98NVH47CzhOwPliYWuI68SGm-KkDe5FLY";
@@ -187,13 +191,14 @@
         ? [record.teacher_comment, content.teacher_comment, content.comment].some(hasText)
         : hasText(record.teacher_comment);
       const examName = record.exam_title || '모의고사';
+      const partial = type === 'score' && typeof ReportRecord !== 'undefined' && ReportRecord.isPartial(record);
       const hasValue = value => value !== null && value !== undefined && value !== '';
-      const scoreBadge = (hasValue(record.real_score) || hasValue(record.real_grade))
+      const scoreBadge = partial ? ReportRecord.scoreLabel(record) + ' · 등급 미산출' : (hasValue(record.real_score) || hasValue(record.real_grade))
         ? `${hasValue(record.real_score) ? record.real_score + '점' : ''}${hasValue(record.real_grade) ? ' (' + record.real_grade + '등급)' : ''}`
         : '제출 완료 🟡';
       return {
         type,
-        title: type === 'note' ? `[심화 오답노트] ${examName} ${record.question_info || ''}`.trim() : `[모의고사 분석지] ${examName}`,
+        title: type === 'note' ? `[심화 오답노트] ${examName} ${record.question_info || ''}`.trim() : `[${partial ? '지정 문항 훈련' : '모의고사 분석지'}] ${examName}`,
         badge: type === 'note' ? (feedbackDone ? '피드백 완료 🟢' : '제출 완료 🟡') : (feedbackDone ? scoreBadge + ' · 피드백 완료 🟢' : scoreBadge),
         feedbackDone,
         date: record.created_at ? String(record.created_at).slice(0, 10) : '-',
