@@ -11,3 +11,21 @@
 .rc-time-line strong{text-align:right;font-size:12px}.rc-missing{font-size:12px;color:#748494}
 .rc-link{color:#176783;text-decoration:underline}
 @media print{.rc-panel{background:#fff;box-shadow:none;border-radius:0}.rc-rate-row,.rc-time-row{break-inside:avoid}.rc-track,.rc-fill{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rc-noprint{display:none!important}}
+
+.rc-print-only{display:none}
+.rc-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.rc-kpi{padding:12px;border:1px solid #dbe3e9;background:#f5f8fa;border-radius:8px}
+.rc-kpi strong{display:block;font-size:21px;color:#23384d;margin-top:4px}
+.rc-print-title{font-size:24px;margin:5px 0;color:#23384d}
+.rc-print-kicker{font-size:11px;font-weight:700;color:#287d9a;margin:0;letter-spacing:1px}
+.rc-print-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:12px;margin:4px 0 9px}
+.rc-print-label{font-size:12px!important;margin:8px 0 2px!important}
+@media print{
+ body.rc-print-student> :not(#rcStudentPrint){display:none!important}
+ body.rc-print-student #rcStudentPrint{display:block!important;font-family:Arial,"Malgun Gothic",sans-serif;color:#23384d}
+ .rc-print-page+.rc-print-page{break-before:page}
+ .rc-print-page .rc-panel{margin:10px 0;padding:10px}
+ .rc-print-page .rc-rate-row,.rc-print-page .rc-time-row{margin:6px 0}
+ .rc-print-page .rc-track{height:7px}
+ .rc-print-page .rc-kpi{padding:9px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
