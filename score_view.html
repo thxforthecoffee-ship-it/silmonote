@@ -347,6 +347,7 @@
       }
     }
   </style>
+<link rel="stylesheet" href="report-charts.css">
 </head>
 
 <body>
@@ -472,6 +473,7 @@
 
 
       <div id="legacyLossSummary" hidden></div>
+      <section class="rc-panel"><h2>영역별 정답률</h2><div id="rcRates"></div></section>
       <!-- 2. 유형별 손실 진단 -->
       <div class="section-title">
         2. 유형별 손실 진단 결과
@@ -636,6 +638,7 @@
       </div>
 
 
+      <section class="rc-panel"><h3>구간별 시간 배분 차트</h3><div id="rcTimes"></div></section>
       <!-- 동적 시간 배분 표 -->
       <table class="analysis-table">
 
@@ -705,10 +708,12 @@
   </div>
 
 
+  <div id="rcStudentPrint" class="rc-print-only"></div>
   <!-- Supabase -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app-access.js"></script>
 <script src="english-domain-core.js"></script>
+<script src="report-charts.js"></script>
 
 
   <script>
@@ -747,7 +752,9 @@
        ========================================================= */
 
     function savePDF() {
-      window.print();
+      if (!recordReady) return;
+      document.body.classList.add('rc-print-student');
+      try { window.print(); } finally { document.body.classList.remove('rc-print-student'); }
     }
 
 
@@ -853,7 +860,7 @@
           'timeAllocationBody'
         );
 
-      const totalTime = 70;
+      const totalTime = ReportCharts.limitFromRows(data.time_allocation);
 
       if (
         !data.time_allocation ||
@@ -871,11 +878,11 @@
 
         document.getElementById(
           'usedExamTime'
-        ).innerText = '0분';
+        ).innerText = '미기록';
 
         document.getElementById(
           'remainingExamTime'
-        ).innerText = '70분';
+        ).innerText = '미기록';
 
         return;
       }
@@ -935,7 +942,7 @@
             document.createElement('td');
 
           timeCell.innerText =
-            time ? formatMinutes(time) : '-';
+            ReportCharts.minute(item.time)===null ? '-' : formatMinutes(time);
 
 
           const feelCell =
@@ -956,8 +963,8 @@
       );
 
 
-      const remaining =
-        totalTime - usedTime;
+      const clock = ReportCharts.times(data.time_allocation,totalTime);
+      const remaining = totalTime - usedTime;
 
 
       document.getElementById(
@@ -969,7 +976,7 @@
       document.getElementById(
         'usedExamTime'
       ).innerText =
-        formatMinutes(usedTime);
+        clock.actualComplete ? formatMinutes(usedTime) : (clock.rows.some(r=>r.actual!==null) ? '부분 기록 '+formatMinutes(usedTime) : '미기록');
 
 
       document.getElementById(
@@ -988,7 +995,7 @@
           'remainingExamTime'
         );
 
-      if (remaining < 0) {
+      if (!clock.actualComplete) { remainingEl.innerText = '미기록'; } else if (remaining < 0) {
 
         remainingEl.innerText =
           `초과 ${formatMinutes(Math.abs(remaining))}`;
@@ -1304,6 +1311,9 @@
          ======================================================= */
 
       renderTimeAllocation(data);
+      ReportCharts.renderRates(document.getElementById('rcRates'), ReportCharts.existingRates(data, EnglishDomains));
+      ReportCharts.renderTimes(document.getElementById('rcTimes'), ReportCharts.times(data.time_allocation, ReportCharts.limitFromRows(data.time_allocation)));
+      ReportCharts.renderStudentPrint(document.getElementById('rcStudentPrint'),data,EnglishDomains);
       recordReady = true;
       document.getElementById('detailContent').hidden = false;
       document.getElementById('detailStatus').textContent = '';
