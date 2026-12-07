@@ -1,0 +1,13 @@
+/* Shared report visualizations */
+.rc-panel{border:1px solid #dbe3e9;border-radius:12px;padding:16px;margin:18px 0;background:#fff;color:#243747}
+.rc-panel h2,.rc-panel h3{margin:0 0 12px;color:#23384d;font-size:1.1rem}
+.rc-note{font-size:12px;color:#5b6977;line-height:1.5;margin:4px 0;overflow-wrap:anywhere}
+.rc-row-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-weight:600;font-size:13px;margin-bottom:5px}
+.rc-rate-row,.rc-time-row{margin:9px 0;break-inside:avoid}
+.rc-track{height:9px;background:#e8edf1;border-radius:5px;overflow:hidden;flex:1;min-width:0}
+.rc-fill{display:block;height:100%;background:#287d9a;border-radius:5px}
+.rc-planned{background:#a5b4c2}.rc-actual{background:#287d9a}
+.rc-time-line{display:grid;grid-template-columns:34px minmax(0,1fr) 76px;gap:8px;align-items:center;font-size:12px;margin:4px 0}
+.rc-time-line strong{text-align:right;font-size:12px}.rc-missing{font-size:12px;color:#748494}
+.rc-link{color:#176783;text-decoration:underline}
+@media print{.rc-panel{background:#fff;box-shadow:none;border-radius:0}.rc-rate-row,.rc-time-row{break-inside:avoid}.rc-track,.rc-fill{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rc-noprint{display:none!important}}
