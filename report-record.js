@@ -25,14 +25,27 @@
     if (!value || typeof value !== 'object' || Array.isArray(value) || value.version !== 1) {
       throw new Error('지원하지 않거나 손상된 리포트 형식입니다.');
     }
-    for (const key of ['scope', 'wrong', 'unanswered', 'three_point']) {
+    for (const key of ['scope', 'wrong', 'unanswered']) {
       if (!own(value, key) || !Array.isArray(value[key])) throw new Error('리포트 문항 정보가 올바르지 않습니다.');
+    }
+    if (!own(value, 'three_point') || (value.three_point !== null && !Array.isArray(value.three_point))) {
+      throw new Error('리포트 배점 정보가 올바르지 않습니다.');
     }
     if (!own(value, 'limit_minutes') || typeof value.limit_minutes !== 'number') {
       throw new Error('리포트 제한 시간 정보가 올바르지 않습니다.');
     }
     // calc validates integer question IDs, assigned scope, and conflicting outcomes.
-    const data = Core.calc(value.scope, value.wrong, value.unanswered, value.three_point);
+    const pointsKnown = Array.isArray(value.three_point);
+    const counted = Core.calc(value.scope, value.wrong, value.unanswered, pointsKnown ? value.three_point : []);
+    // Null means weights were not supplied. Counts remain useful, but no default
+    // two-point totals may escape through report, domain, or segment summaries.
+    const withoutPoints = summary => ({ ...summary, earned: null, max: null, wl: null, bl: null });
+    const data = pointsKnown ? counted : {
+      ...counted,
+      summary: withoutPoints(counted.summary),
+      rates: counted.rates.map(withoutPoints),
+      summarize: questions => withoutPoints(counted.summarize(questions))
+    };
     const limit = Core.minute(value.limit_minutes);
     if (limit === null || limit < 1) throw new Error('제한 시간은 1~1440분으로 입력해 주세요.');
     const sorted = values => [...new Set(values)].sort((a, b) => a - b);
@@ -41,7 +54,7 @@
       scope: sorted(value.scope),
       wrong: sorted(value.wrong),
       unanswered: sorted(value.unanswered),
-      three_point: sorted(value.three_point),
+      three_point: pointsKnown ? sorted(value.three_point) : null,
       limit_minutes: limit
     };
     return { config, data };
@@ -79,7 +92,7 @@
         scope: questionText(config.scope),
         wrong: questionText(config.wrong),
         blank: questionText(config.unanswered),
-        three: questionText(config.three_point),
+        three: config.three_point === null ? null : questionText(config.three_point),
         limit: String(config.limit_minutes),
         segments: formSegments(clock.segments),
         review: typeof row.one_line_review === 'string' ? row.one_line_review : ''
@@ -105,6 +118,7 @@
     if (!has(row)) return null;
     try {
       const summary = read(row).data.summary;
+      if (summary.earned === null || summary.max === null) return '점수 미산출';
       return summary.earned + '/' + summary.max + '점';
     } catch (_) {
       return '자료 확인 필요';
@@ -124,7 +138,19 @@
     const scope = Core.parse(input.scope, '평가 대상');
     const wrong = Core.parse(input.wrong, '오답');
     const unanswered = Core.parse(input.blank, '미응답');
-    const three = Core.parse(input.three, '3점');
+    let three = null;
+    if (own(input, 'three') && input.three !== undefined) {
+      // Existing API callers may still provide known weights; the form omits this
+      // field. Explicit null must stay unknown when a saved input is round-tripped.
+      three = input.three === null ? null : Core.parse(input.three, '3점');
+    } else if (has(existing)) {
+      const previous = normalizeConfig(existing.loss_main.report_builder).config;
+      const previousScope = new Set(previous.scope);
+      if (Array.isArray(previous.three_point) && scope.every(question => previousScope.has(question))) {
+        const nextScope = new Set(scope);
+        three = previous.three_point.filter(question => nextScope.has(question));
+      }
+    }
     const { config, data } = normalizeConfig({
       version: 1, scope, wrong, unanswered, three_point: three, limit_minutes: Core.minute(input.limit)
     });

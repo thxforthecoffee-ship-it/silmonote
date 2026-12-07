@@ -217,3 +217,65 @@ test('new-form values and stored rows are not mutated by save or read', () => {
   assert.equal(JSON.stringify(row), beforeRow);
   assert.equal(JSON.stringify(input), beforeInput);
 });
+
+test('omitted weights on a new record remain unknown through save and reload', () => {
+  const input = sample();
+  delete input.three;
+  const row = JSON.parse(JSON.stringify({ id: 'new', ...Record.buildChanges(input) }));
+  assert.equal(row.loss_main.report_builder.three_point, null);
+  assert.equal(row.real_score, null);
+  assert.equal(row.real_grade, null);
+  assert.equal(Record.scoreLabel(row), '점수 미산출');
+  assert.equal(Record.isPartial(row), true);
+  const result = Record.read(row);
+  assert.deepEqual([result.data.summary.c, result.data.summary.w, result.data.summary.b, result.data.summary.n], [9, 6, 6, 21]);
+  assert.equal(result.data.summary.rate, 100 * 9 / 21);
+  for (const value of [result.data.summary, ...result.data.rates, result.data.summarize([21, 24]), ...result.clock.segments]) {
+    for (const key of ['earned', 'max', 'wl', 'bl']) assert.equal(value[key], null);
+  }
+  assert.equal(result.clock.planTotal, 45);
+  assert.equal(result.input.three, null);
+  assert.equal(Record.buildChanges(result.input, row).loss_main.report_builder.three_point, null);
+  assert.equal(Record.buildChanges(input, row).loss_main.report_builder.three_point, null);
+  const fullInput = full();
+  delete fullInput.three;
+  const unknownFull = Record.buildChanges(fullInput);
+  assert.equal(unknownFull.real_score, null);
+  assert.equal(unknownFull.real_grade, null);
+  assert.equal(Record.isPartial(unknownFull), true);
+});
+
+test('omitted form field preserves existing known weights for unchanged and subset scopes', () => {
+  const existing = saved();
+  const input = sample();
+  delete input.three;
+  const changes = Record.buildChanges(input, existing);
+  assert.deepEqual(changes.loss_main.report_builder.three_point, existing.loss_main.report_builder.three_point);
+  assert.equal(Record.scoreLabel(changes), '18/49점');
+  assert.deepEqual(Record.read(changes).data.summary, Record.read(existing).data.summary);
+
+  const subset = sample({ scope: '21-24', wrong: '21,22,23', blank: '', segments: [] });
+  delete subset.three;
+  const narrowed = Record.buildChanges(subset, existing);
+  assert.deepEqual(narrowed.loss_main.report_builder.three_point, [21]);
+  assert.equal(Record.scoreLabel(narrowed), '2/9점');
+
+  const expanded = sample({ scope: '21-24,29', wrong: '21,22,23', blank: '', segments: [] });
+  delete expanded.three;
+  const widened = Record.buildChanges(expanded, { id: 'existing-subset', ...narrowed });
+  assert.equal(widened.loss_main.report_builder.three_point, null);
+  assert.equal(Record.scoreLabel(widened), '점수 미산출');
+});
+
+test('an existing empty known weight array is distinct from unknown null', () => {
+  const known = saved(full({ three: '' }));
+  const input = full();
+  delete input.three;
+  const changes = Record.buildChanges(input, known);
+  assert.deepEqual(changes.loss_main.report_builder.three_point, []);
+  assert.equal(Record.scoreLabel(changes), '90/90점');
+  assert.equal(Record.read(changes).input.three, '');
+  const unknown = Record.buildChanges({ ...input, three: null }, known);
+  assert.equal(unknown.loss_main.report_builder.three_point, null);
+  assert.equal(Record.scoreLabel(unknown), '점수 미산출');
+});

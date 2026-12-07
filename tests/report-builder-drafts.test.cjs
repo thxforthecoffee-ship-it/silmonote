@@ -44,7 +44,7 @@ class Element {
   }
 }
 
-async function setup() {
+async function setup(overrides = {}) {
   const directory = path.resolve(__dirname, '..');
   const html = fs.readFileSync(path.join(directory, 'report-builder.html'), 'utf8');
   const nodes = {}, root = new Element('document'), aside = new Element('aside');
@@ -55,7 +55,7 @@ async function setup() {
     node.hidden = /\bhidden\b/.test(match[2]);
     nodes[node.id] = node; root.append(node);
   }
-  for (const id of ['title', 'scope', 'wrong', 'blank', 'three', 'limit', 'review', 'segments']) aside.append(nodes[id]);
+  for (const id of ['title', 'scope', 'wrong', 'blank', 'limit', 'review', 'segments']) aside.append(nodes[id]);
   const feedbackLabel = new Element('label'); feedbackLabel.append(nodes.feedback); aside.append(feedbackLabel);
   nodes.reportError.append(new Element('h2'));
   const document = {
@@ -64,7 +64,7 @@ async function setup() {
   };
   const input = {
     title: '가상 시험', scope: '21-24', wrong: '21', blank: '', three: '21',
-    limit: '10', review: '', segments: [{ range: '21-24', plan: '10', actual: '9' }]
+    limit: '10', review: '', segments: [{ range: '21-24', plan: '10', actual: '9' }], ...overrides
   };
   const fixture = {
     row: { ...Record.buildChanges(input, {}), id: '1', user_id: 'synthetic-admin', user_name: '가상 강사', teacher_comment: '저장된 피드백' },
@@ -135,4 +135,24 @@ test('analysis save preserves a feedback draft and feedback save clears only its
   assert.equal(nodes.reportStatus.textContent, '저장된 학생용 리포트');
   assert.equal(fixture.analysisWrites.length, 2);
   assert.equal(fixture.feedbackWrites.length, 2);
+  assert.deepEqual(fixture.row.loss_main.report_builder.three_point, [21]);
+});
+
+test('reports without point weights keep their layout and counts without displaying invented scores', async () => {
+  const { nodes, fixture, click } = await setup({ three: null });
+  assert.equal(nodes.three, undefined);
+  assert.equal(nodes.report.hidden, false);
+  assert.equal(nodes.kpis.children.length, 4);
+  assert.equal(nodes.kpis.children[0].children[1].textContent, '—');
+  assert.equal(nodes.kpis.children[1].children[1].textContent, '3개');
+  assert.equal(nodes.kpis.children[1].children[2].textContent, '75% 정답률');
+  assert.equal(nodes.loss.children.length, 2);
+  assert.equal(nodes.loss.children[0].children[1].textContent, '—');
+  assert.equal(nodes.times.children.length, 1);
+  assert.equal(nodes.totals.children[1].children[1].textContent, '10분');
+  await click('saveReport');
+  assert.equal(fixture.row.loss_main.report_builder.three_point, null);
+  assert.equal(fixture.row.real_score, null);
+  assert.equal(fixture.row.real_grade, null);
+  assert.equal(nodes.report.hidden, false);
 });

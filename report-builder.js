@@ -107,7 +107,7 @@ function renderTime(summary, limit) {
   for (const r of segments) {
     const card = el('div', 'time-card');
     const head = el('div', 'time-title');
-    head.append(el('strong', '', r.order + '차 · ' + compress(r.qs) + '번'), el('span', '', r.earned + '/' + r.max + '점 · 미응답 ' + r.b + '개'));
+    head.append(el('strong', '', r.order + '차 · ' + compress(r.qs) + '번'), el('span', '', (r.earned === null ? '점수 미산출' : r.earned + '/' + r.max + '점') + ' · 미응답 ' + r.b + '개'));
     card.append(head);
     for (const [label, value, cls] of [['배정', r.plan, 'planned'], ['실제', r.actual, '']]) {
       const row = el('div', 'time-row');
@@ -139,7 +139,7 @@ function renderAdvice(data) {
   let message = low.length
     ? '먼저 다시 풀어볼 영역: ' + low.map(r => r.label + ' ' + r.range + '번 (' + pct(r.rate) + ', ' + r.n + '문항)').join(' / ') + '. '
     : '평가 대상 문항을 모두 맞혔습니다. 정답의 근거를 짧게 정리하며 풀이 과정을 점검해 보세요. ';
-  if (s.b) message += '미응답 ' + s.b + '문항(' + s.bl + '점)은 시간 제한 없이 다시 풀어 보고, 다음 시험에서 풀이 순서와 시간을 함께 점검해 보세요.';
+  if (s.b) message += '미응답 ' + s.b + '문항' + (s.bl === null ? '' : '(' + s.bl + '점)') + '은 시간 제한 없이 다시 풀어 보고, 다음 시험에서 풀이 순서와 시간을 함께 점검해 보세요.';
   else if (s.w) message += '오답은 정답의 근거와 선택한 답이 맞지 않는 이유를 나란히 정리해 보세요.';
   $('auto').textContent = message;
 }
@@ -147,7 +147,7 @@ function renderAdvice(data) {
 function inputValues() {
   return {
     title: $('title').value, scope: $('scope').value, wrong: $('wrong').value,
-    blank: $('blank').value, three: $('three').value, limit: $('limit').value,
+    blank: $('blank').value, limit: $('limit').value,
     review: $('review').value,
     segments: [...document.querySelectorAll('.seg')].map(row => ({
       range: row.querySelector('.seg-range').value,
@@ -195,17 +195,17 @@ function render() {
     const name = context.row?.user_name || context.profileName || '';
     $('exam').textContent = [input.title.trim(), name, s.n + '문항', mins(limit)].filter(Boolean).join(' · ');
     $('kpis').replaceChildren(
-      kpi('획득 점수', s.earned + '/' + s.max, pct(100 * s.earned / s.max) + ' 득점률', 'score'),
+      kpi('획득 점수', s.earned === null ? '—' : s.earned + '/' + s.max, s.max === null ? '배점 정보 없음' : pct(100 * s.earned / s.max) + ' 득점률', 'score'),
       kpi('정답', s.c + '개', pct(s.rate) + ' 정답률'),
-      kpi('오답', s.w + '개', '−' + s.wl + '점'),
-      kpi('미응답', s.b + '개', '−' + s.bl + '점')
+      kpi('오답', s.w + '개', s.wl === null ? '점수 미산출' : '−' + s.wl + '점'),
+      kpi('미응답', s.b + '개', s.bl === null ? '점수 미산출' : '−' + s.bl + '점')
     );
     renderScope(result.config.scope, data.excluded);
     renderRates(data.rates);
     $('loss').replaceChildren();
     for (const [label, count, points] of [['오답으로 인한 손실', s.w, s.wl], ['미응답으로 인한 손실', s.b, s.bl]]) {
       const card = el('div', 'loss-card');
-      card.append(el('span', '', label + ' (' + count + '문항)'), el('strong', '', '−' + points + '점'));
+      card.append(el('span', '', label + ' (' + count + '문항)'), el('strong', '', points === null ? '—' : '−' + points + '점'));
       $('loss').append(card);
     }
     $('answerRate').textContent = '응답 문항 정답률 ' + pct(s.c + s.w ? 100 * s.c / (s.c + s.w) : null) + ' · 전체 평가 대상 정답률 ' + pct(s.rate) + '. 제외 문항은 정답률과 감점에 포함하지 않습니다.';
@@ -238,7 +238,7 @@ function render() {
 }
 
 function populate(input) {
-  for (const key of ['title', 'scope', 'wrong', 'blank', 'three', 'limit', 'review']) $(key).value = input?.[key] ?? (key === 'limit' ? '70' : '');
+  for (const key of ['title', 'scope', 'wrong', 'blank', 'limit', 'review']) $(key).value = input?.[key] ?? (key === 'limit' ? '70' : '');
   $('segments').replaceChildren();
   for (const row of input?.segments || []) addSegment(row.range, row.plan, row.actual);
   if (!input?.segments?.length) addSegment();
