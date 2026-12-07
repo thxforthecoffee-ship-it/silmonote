@@ -4,13 +4,14 @@
 const pct=(c,n)=>n?100*c/n:null;
 const minute=v=>{if(v==null||String(v).trim()==='')return null;const s=String(v).trim().replace(/\s*분$/,'');if(!/^\d+(?:\.\d+)?$/.test(s))return null;const n=Number(s);return Number.isFinite(n)&&n>=0&&n<=1440?n:null;};
 const limit=v=>{const n=minute(v);return n>0?n:70;};
+const limitFromRows=rows=>limit((Array.isArray(rows)?rows:[]).find(r=>r&&minute(r.exam_limit)>0)?.exam_limit);
 const fmt=n=>n==null?'미기록':Number(n.toFixed(1))+'분';
 const rate=n=>n==null?'자료 부족':Number(n.toFixed(1))+'%';
 function existingRates(data,E){
  return E.domains.map(d=>{const a=E.assessed(E.lossForEdit(data,d.key)?.assessment,d.size);return {label:d.label,range:d.range,correct:a?.correct??0,incorrect:a?.incorrect??0,total:a?.total??0,rate:a?pct(a.correct,a.total):null};});
 }
 function times(rows,examLimit){
- const list=(Array.isArray(rows)?rows:[]).filter(r=>r&&typeof r==='object').map((r,i)=>({order:i+1,label:String(r.pageQuestion||r.page||r.question||r.range||'미지정 구간'),planned:minute(r.planned),actual:minute(r.time)})).filter(r=>r.label!=='미지정 구간'||r.planned!==null||r.actual!==null).map((r,i)=>({...r,order:i+1}));
+ const list=(Array.isArray(rows)?rows:[]).filter(r=>r&&typeof r==='object').map((r,i)=>({order:i+1,label:String(r.pageQuestion||r.page||r.question||r.range||'미지정 구간'),planned:minute(r.planned),actual:minute(r.time),feel:String(r.feel||'')})).filter(r=>r.label!=='미지정 구간'||r.planned!==null||r.actual!==null).map((r,i)=>({...r,order:i+1}));
  return {rows:list,limit:limit(examLimit),actualComplete:list.length>0&&list.every(r=>r.actual!==null),plannedComplete:list.length>0&&list.every(r=>r.planned!==null),actualTotal:list.reduce((s,r)=>s+(r.actual??0),0),plannedTotal:list.reduce((s,r)=>s+(r.planned??0),0)};
 }
 function training(input,E){
@@ -38,11 +39,31 @@ function renderRates(host,rows,trainingMode=false){
 function renderTimes(host,summary){
  const doc=host.ownerDocument;host.replaceChildren();
  if(!summary.rows.length){host.appendChild(el(doc,'p','rc-note','기록된 배정·소요 시간이 없습니다.'));return;}
- const max=Math.max(summary.limit,...summary.rows.flatMap(r=>[r.actual??0,r.planned??0]),1);
- host.appendChild(el(doc,'p','rc-note','제한 시간 '+fmt(summary.limit)+' · 배정 합계 '+(summary.plannedComplete?fmt(summary.plannedTotal):'부분 기록 '+fmt(summary.plannedTotal))+' · 실제 합계 '+(summary.actualComplete?fmt(summary.actualTotal):'부분 기록 '+fmt(summary.actualTotal))));
- for(const r of summary.rows){const row=el(doc,'div','rc-time-row');row.appendChild(el(doc,'div','rc-row-head',r.order+'. '+r.label));for(const [label,val,cls] of [['배정',r.planned,'rc-planned'],['실제',r.actual,'rc-actual']]){const line=el(doc,'div','rc-time-line');line.appendChild(el(doc,'span','rc-note',label));if(val!==null)bar(doc,line,100*val/max,cls);else line.appendChild(el(doc,'div','rc-missing','—'));line.appendChild(el(doc,'strong','',fmt(val)));row.appendChild(line);}host.appendChild(row);}
+ const max=Math.max(...summary.rows.flatMap(r=>[r.actual??0,r.planned??0]),1);
+ const anyPlanned=summary.rows.some(r=>r.planned!==null),anyActual=summary.rows.some(r=>r.actual!==null);
+ const totalText=(complete,any,total)=>complete?fmt(total):any?'부분 기록 '+fmt(total):'미기록';
+ host.appendChild(el(doc,'p','rc-note','제한 시간 '+fmt(summary.limit)+' · 배정 합계 '+totalText(summary.plannedComplete,anyPlanned,summary.plannedTotal)+' · 실제 합계 '+totalText(summary.actualComplete,anyActual,summary.actualTotal)));
+ for(const r of summary.rows){const row=el(doc,'div','rc-time-row');row.appendChild(el(doc,'div','rc-row-head',r.order+'. '+r.label));for(const [label,val,cls] of [['배정',r.planned,'rc-planned'],['실제',r.actual,'rc-actual']]){if(label==='배정'&&!anyPlanned)continue;const line=el(doc,'div','rc-time-line');line.appendChild(el(doc,'span','rc-note',label));if(val!==null)bar(doc,line,100*val/max,cls);else line.appendChild(el(doc,'div','rc-missing','—'));line.appendChild(el(doc,'strong','',fmt(val)));row.appendChild(line);}host.appendChild(row);}
  if(summary.actualComplete){const diff=summary.limit-summary.actualTotal;host.appendChild(el(doc,'p','rc-note',diff<0?'제한 시간 초과 '+fmt(-diff):'남은 시간 '+fmt(diff)));}else host.appendChild(el(doc,'p','rc-note','실제 소요 시간이 모두 기록되지 않아 남은 시간을 확정하지 않습니다.'));
 }
-const api={minute,limit,times,training,existingRates,renderRates,renderTimes,rate,fmt};
+function renderStudentPrint(host,data,E){
+ const doc=host.ownerDocument;host.replaceChildren();
+ const rates=existingRates(data,E),clock=times(data.time_allocation,limitFromRows(data.time_allocation));
+ const page=(number,title)=>{const p=el(doc,'section','rc-print-page');p.appendChild(el(doc,'p','rc-print-kicker','실모기록  /  학생용 영어 분석 리포트  ·  '+number));p.appendChild(el(doc,'h1','rc-print-title',title));p.appendChild(el(doc,'p','rc-note',[data.exam_title||'모의고사',data.user_name,data.exam_date].filter(Boolean).join('  ·  ')));host.appendChild(p);return p;};
+ const panel=(p,title)=>{const box=el(doc,'section','rc-panel');box.appendChild(el(doc,'h2','',title));p.appendChild(box);return box;};
+ const p1=page('01','성취도 분석');
+ const kpis=el(doc,'div','rc-kpis');for(const [label,value] of [['원점수',data.real_score==null||data.real_score===''?'미기록':data.real_score+'점'],['영어 등급',data.real_grade?data.real_grade+'등급':'미기록'],['확인 문항',rates.reduce((n,r)=>n+r.total,0)+'문항']]){const k=el(doc,'div','rc-kpi');k.append(el(doc,'span','rc-note',label),el(doc,'strong','',value));kpis.appendChild(k);}p1.appendChild(kpis);
+ const ratePanel=panel(p1,'영역별 정답률'),rateHost=el(doc,'div');ratePanel.appendChild(rateHost);renderRates(rateHost,rates);
+ const weak=rates.filter(r=>r.total&&r.incorrect>0).sort((a,b)=>a.rate-b.rate||b.incorrect-a.incorrect).slice(0,2);
+ if(weak.length){const box=panel(p1,'우선 복습할 영역');for(const w of weak){const d=E.domains.find(d=>d.label===w.label);box.appendChild(el(doc,'p','rc-print-text',w.label+' · 확인 '+w.total+'문항 중 오답 '+w.incorrect+'문항. '+(d?.plan||'')));}box.appendChild(el(doc,'p','rc-note','확인된 문항을 기준으로 제안한 복습 순서입니다.'));}
+ const p2=page('02','시험 운영 및 다음 학습');
+ const timePanel=panel(p2,'구간별 시간 배분'),timeHost=el(doc,'div');timePanel.appendChild(timeHost);renderTimes(timeHost,clock);
+ const feedback=panel(p2,'학습 피드백');
+ for(const [label,value] of [['한 줄 총평',data.one_line_review],['어려웠던 문항',data.hard_questions],['다음 회차 목표',data.next_goal],['강사 피드백',data.feedback]])if(typeof value==='string'&&value.trim()){feedback.appendChild(el(doc,'h3','rc-print-label',label));feedback.appendChild(el(doc,'p','rc-print-text',value));}
+ if(feedback.children.length===1)feedback.appendChild(el(doc,'p','rc-note','아직 작성된 학습 피드백이 없습니다.'));
+ const reasons=E.domains.map(d=>({label:d.label,loss:E.lossForEdit(data,d.key)})).filter(r=>r.loss&&r.loss.reason&&String(r.loss.reason).trim());
+ if(reasons.length){const box=panel(p2,'유형별 오답 원인');for(const r of reasons){box.appendChild(el(doc,'h3','rc-print-label',r.label+(r.loss.nums?' · '+r.loss.nums+'번':'')));box.appendChild(el(doc,'p','rc-print-text',r.loss.reason));}}
+}
+const api={minute,limit,limitFromRows,times,training,existingRates,renderRates,renderTimes,renderStudentPrint,rate,fmt};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.ReportCharts=api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
