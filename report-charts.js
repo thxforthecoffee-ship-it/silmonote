@@ -10,7 +10,7 @@ function existingRates(data,E){
  return E.domains.map(d=>{const a=E.assessed(E.lossForEdit(data,d.key)?.assessment,d.size);return {label:d.label,range:d.range,correct:a?.correct??0,incorrect:a?.incorrect??0,total:a?.total??0,rate:a?pct(a.correct,a.total):null};});
 }
 function times(rows,examLimit){
- const list=(Array.isArray(rows)?rows:[]).filter(r=>r&&typeof r==='object').map((r,i)=>({order:i+1,label:String(r.pageQuestion||r.page||r.question||r.range||'미지정 구간'),planned:minute(r.planned),actual:minute(r.time)})).filter(r=>r.planned!==null||r.actual!==null);
+ const list=(Array.isArray(rows)?rows:[]).filter(r=>r&&typeof r==='object').map((r,i)=>({order:i+1,label:String(r.pageQuestion||r.page||r.question||r.range||'미지정 구간'),planned:minute(r.planned),actual:minute(r.time)})).filter(r=>r.label!=='미지정 구간'||r.planned!==null||r.actual!==null).map((r,i)=>({...r,order:i+1}));
  return {rows:list,limit:limit(examLimit),actualComplete:list.length>0&&list.every(r=>r.actual!==null),plannedComplete:list.length>0&&list.every(r=>r.planned!==null),actualTotal:list.reduce((s,r)=>s+(r.actual??0),0),plannedTotal:list.reduce((s,r)=>s+(r.planned??0),0)};
 }
 function training(input,E){
