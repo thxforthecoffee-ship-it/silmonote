@@ -329,7 +329,7 @@
       }
     }
     .extra-analysis { margin:24px 0; border:1px solid #dce3e8; border-radius:10px; padding:16px; }
-    .extra-analysis > summary { cursor:pointer; font-weight:700; color:#456; }
+    .extra-analysis-title { margin:0 0 12px; font-size:1.15rem; font-weight:700; color:#456; }
     .extra-analysis > p, .compact-help { color:#5b6570; line-height:1.6; }
     .extra-analysis .analysis-table { min-width:580px; }
     .extra-analysis { overflow-x:auto; }
@@ -401,7 +401,7 @@
     </div>
 
 
-    </div><details id="extraAnalysis" class="extra-analysis"><summary>추가 기록 · 이전 상세 내용 (선택)</summary><p>필요할 때만 펼쳐 작성하세요. 기존에 작성한 내용은 그대로 보관합니다. 문항별 오답 이유와 풀이는 오답노트에서 자세히 기록하세요.</p><!-- 기본 정보 -->
+    </div><section id="extraAnalysis" class="extra-analysis" aria-labelledby="extraAnalysisTitle"><h2 id="extraAnalysisTitle" class="extra-analysis-title">추가 기록 · 이전 상세 내용</h2><p>필요한 추가 기록을 아래에 입력하세요. 기존에 작성한 내용은 그대로 보관합니다. 문항별 오답 이유와 풀이는 오답노트에서 자세히 기록하세요.</p><!-- 기본 정보 -->
 
   <div class="grid-3">
 
@@ -774,7 +774,7 @@
   </div>
 
 
-  </details><button type="submit" class="btn-submit">모의고사 기록 저장</button>
+  </section><button type="submit" class="btn-submit">모의고사 기록 저장</button>
 
 </div>
 
@@ -1554,7 +1554,7 @@
         // A brief score entry is not a complete per-question assessment.
         reportData['loss_' + domain.key].assessment_status = 'unassessed';
       }
-      // Collapsing optional details must not erase old fields or normalize unknown legacy values.
+      // Leaving advanced fields unchanged must not erase old fields or normalize unknown legacy values.
       if (scoreId && !advancedDirty) {
         const basicKeys = new Set(['user_id','exam_title','real_score','real_grade','one_line_review','next_goal']);
         for (const key of Object.keys(reportData)) if (!basicKeys.has(key)) delete reportData[key];
