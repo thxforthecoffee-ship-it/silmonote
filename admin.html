@@ -92,6 +92,10 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app-access.js"></script>
+<script src="english-domain-core.js?v=20261207-report-builder"></script>
+<script src="student-report-core.js?v=20261207-report-builder"></script>
+<script src="score-entry-core.js"></script>
+<script src="report-record.js?v=20261207-report-builder"></script>
   <script>
     const url = "https://eseybtzpccvlddpsgwgb.supabase.co";
     const key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzZXlidHpwY2N2bGRkcHNnd2diIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1ODgxODgsImV4cCI6MjEwMDE2NDE4OH0.Is4V1cqZgt98NVH47CzhOwPliYWuI68SGm-KkDe5FLY";
@@ -248,21 +252,22 @@
     function toItem(record, type, profileMap) {
       if (typeof record.id !== 'string' || !/^(0|-?[1-9]\d*)$/.test(record.id)) throw new Error('기록 ID를 안전하게 읽지 못했습니다. 관리자에게 문의해 주세요.');
       const profile = profileMap.get(record.user_id) || {};
+      const partial = type === 'score' && typeof ReportRecord !== 'undefined' && ReportRecord.isPartial(record);
       return {
         type, id: record.id, userId: record.user_id,
         date: type==='score'?scoreExamDate(record):(record.test_date || String(record.created_at || '').slice(0, 10) || '-'),
-        typeLabel: type==='note'?'오답노트':record.record_kind==='score_only'?'성적':'분석지',
+        typeLabel: type==='note'?'오답노트':partial?'지정 문항 훈련':record.record_kind==='score_only'?'성적':'분석지',
         createdAt: record.created_at || '', deletedAt: record.deleted_at,
         userName: profile.name || profile.username || record.user_name || '이름 없음',
         feedback: getFeedbackStatus(record, type), title: record.exam_title || '제목 없음',
-        status: type === 'note' ? '정상 제출' : `${record.real_score ?? record.total_score ?? 0}점 (${record.real_grade ?? record.grade ?? '-'}등급)`,
+        status: type === 'note' ? '정상 제출' : partial ? ReportRecord.scoreLabel(record) + ' · 등급 미산출' : `${record.real_score ?? record.total_score ?? 0}점 (${record.real_grade ?? record.grade ?? '-'}등급)`,
         isDeleteRequested: type === 'note' && record.delete_requested === true
       };
     }
     async function fetchSubmissions(table, mode, offset) {
       const fields = table === 'notes'
         ? 'id::text,user_id,user_name,test_date,created_at,exam_title,teacher_comment,delete_requested,deleted_at'
-        : 'id::text,user_id,user_name,created_at,exam_date,exam_date_precision,record_kind,exam_title,teacher_comment,real_score,real_grade,deleted_at';
+        : 'id::text,user_id,user_name,created_at,exam_date,exam_date_precision,record_kind,exam_title,teacher_comment,real_score,real_grade,loss_main,deleted_at';
       let query = supabaseClient.from(table).select(fields);
       query = mode === 'trash' ? query.not('deleted_at', 'is', null) : query.is('deleted_at', null);
       const { data, error } = await query.order('created_at', { ascending: false, nullsFirst: false })

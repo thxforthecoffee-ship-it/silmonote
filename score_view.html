@@ -1015,6 +1015,10 @@
       if (!scoreId) throw AppAccess.unavailable();
       const loaded = await AppAccess.loadActive(supabaseClient, 'score_reports', scoreId);
       const data = loaded.data;
+      if (data.loss_main && Object.prototype.hasOwnProperty.call(data.loss_main, 'report_builder')) {
+        location.replace('report-builder.html?id=' + encodeURIComponent(scoreId));
+        return;
+      }
       IS_ADMIN = loaded.access.isAdmin;
 
       /* -------------------------------------------------------

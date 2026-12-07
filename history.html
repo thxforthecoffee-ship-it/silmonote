@@ -60,7 +60,7 @@ body.admin-score-accuracy-only #scoreTrend,body.admin-score-accuracy-only #accur
 </section>
 <section id="strategyPanel" class="panel no-print" hidden aria-label="현재 풀이 전략"></section>
 <section id="adminReview" class="panel" hidden aria-labelledby="adminReviewTitle"><div class="section-number">TEACHER REVIEW</div><h2 id="adminReviewTitle">다음 피드백 준비</h2><div id="adminRecent"></div><h3>먼저 볼 유형 · 최대 2개</h3><div id="adminRateCards" class="admin-review-grid"></div><h3>이번에 결정할 과제</h3><ol id="adminPriorities" class="admin-priorities"></ol><div class="admin-review-actions"><button id="reviewMore" type="button" hidden>이전 기록 더 불러오기</button></div></section>
-<section id="accuracy" class="panel" hidden aria-labelledby="accuracyTitle"><div class="section-number">STUDENT ACCURACY</div><h2 id="accuracyTitle">학생 문항별 · 유형별 정답률</h2><p id="accuracyCoverage" class="muted"></p><button id="accuracyMore" type="button" hidden>이전 기록 더 불러오기</button><h3>유형별 정답률</h3><div class="table-scroll"><table class="accuracy-table"><thead><tr><th scope="col">유형</th><th scope="col">문항 범위</th><th scope="col">정답률</th><th scope="col">집계 문항</th><th scope="col">자료 기준</th></tr></thead><tbody id="accuracyTypeRows"></tbody></table></div><h3>문항별 정답률</h3><p class="muted">학생이 저장한 분석 리포트의 영역별 오답 문항 번호를 기준으로 계산합니다. 입력된 영역에서 오답 번호가 아닌 문항은 정답으로 집계하고, 점수만 저장했거나 문항 지표가 확인되지 않는 리포트는 제외합니다.</p><div class="table-scroll"><table class="accuracy-table"><thead><tr><th scope="col">문항</th><th scope="col">유형</th><th scope="col">정답</th><th scope="col">오답</th><th scope="col">관측 수</th><th scope="col">정답률</th></tr></thead><tbody id="accuracyQuestionRows"></tbody></table></div><p id="accuracyQuestionSummary" class="muted"></p></section>
+<section id="accuracy" class="panel" hidden aria-labelledby="accuracyTitle"><div class="section-number">STUDENT ACCURACY</div><h2 id="accuracyTitle">학생 문항별 · 유형별 정답률</h2><p id="accuracyCoverage" class="muted"></p><button id="accuracyMore" type="button" hidden>이전 기록 더 불러오기</button><h3>유형별 정답률</h3><div class="table-scroll"><table class="accuracy-table"><thead><tr><th scope="col">유형</th><th scope="col">문항 범위</th><th scope="col">정답률</th><th scope="col">집계 문항</th><th scope="col">자료 기준</th></tr></thead><tbody id="accuracyTypeRows"></tbody></table></div><h3>문항별 정답률</h3><p class="muted">학생이 저장한 분석 리포트의 영역별 오답 문항 번호를 기준으로 계산합니다. 기존 분석지는 입력된 영역의 오답 번호를 기준으로, 새 전체 시험 리포트는 미응답도 포함한 전체 문항 기준으로 집계합니다. 지정 문항 훈련, 점수만 저장한 기록과 문항 지표가 확인되지 않는 리포트는 제외합니다.</p><div class="table-scroll"><table class="accuracy-table"><thead><tr><th scope="col">문항</th><th scope="col">유형</th><th scope="col">정답</th><th scope="col">오답</th><th scope="col">관측 수</th><th scope="col">정답률</th></tr></thead><tbody id="accuracyQuestionRows"></tbody></table></div><p id="accuracyQuestionSummary" class="muted"></p></section>
 <section id="timeAllocation" class="panel" hidden aria-labelledby="timeAllocationTitle"><h2 id="timeAllocationTitle">최근 시간 배분 방법 · 풀이 순서</h2><p id="timeAllocationCoverage" class="muted"></p><div class="table-scroll"><table class="time-allocation-table"><thead><tr><th scope="col">풀이 순서</th><th scope="col">구간 / 문항 번호</th><th scope="col">배분 시간</th><th scope="col">구간별 정답률</th></tr></thead><tbody id="timeAllocationRows"></tbody></table></div></section>
 <section id="teacherAssignments" class="panel" hidden aria-label="관리자 개인 과제 기록"></section>
 <section id="scoreTrend" class="panel" aria-labelledby="trendTitle"><div class="section-number">01 / SCORE RECORD</div><h2 id="trendTitle">점수 흐름과 월별 기록</h2><p id="scoreChartCaption" class="report-caption" aria-live="polite"></p><div id="scoreChart" class="chart-frame"></div><div class="table-scroll"><table class="report-table"><thead><tr><th>기준 월</th><th>성적 기록</th><th>유효 점수</th><th>원점수 평균</th><th>최저 / 최고</th></tr></thead><tbody id="monthRows"></tbody></table></div></section>
@@ -71,7 +71,7 @@ body.admin-score-accuracy-only #scoreTrend,body.admin-score-accuracy-only #accur
 
 <section id="recordSection" class="panel" aria-labelledby="recordTitle"><h2 id="recordTitle">전체 기록과 피드백</h2><div class="filters"><label>시험명 / 문항 검색<input id="search" type="search" placeholder="불러온 기록에서 검색"></label><label>기록 종류<select id="type"><option value="all">전체 종류</option><option value="score">모의고사 성적 기록</option><option value="note">심화 오답노트</option></select></label><label>피드백<select id="state"><option value="all">전체 상태</option><option value="done">작성됨</option><option value="pending">미작성</option></select></label></div><p id="filterCount" class="muted"></p><div id="records"></div><button id="more" class="primary" type="button" hidden>이전 기록 더 불러오기</button></section>
 </div><footer>기록 작성·수정은 홈 또는 관리자 모드에서 진행할 수 있습니다.</footer>
-</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script><script src="app-access.js"></script><script src="english-domain-core.js?v=20261129-analysis-question-rates"></script><script src="admin-review-core.js?v=20261022-minute"></script><script src="assignment-panel.js?v=20261031-record-layout"></script><script src="strategy-panel.js?v=20261027-current"></script><script src="report-print.js?v=20261027-compact"></script><script>
+</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script><script src="app-access.js"></script><script src="english-domain-core.js?v=20261207-report-builder"></script><script src="student-report-core.js?v=20261207-report-builder"></script><script src="score-entry-core.js"></script><script src="report-record.js?v=20261207-report-builder"></script><script src="admin-review-core.js?v=20261207-report-builder"></script><script src="assignment-panel.js?v=20261031-record-layout"></script><script src="strategy-panel.js?v=20261027-current"></script><script src="report-print.js?v=20261027-compact"></script><script>
 'use strict';
 const HISTORY_URL = "https://eseybtzpccvlddpsgwgb.supabase.co";
 const HISTORY_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzZXlidHpwY2N2bGRkcHNnd2diIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1ODgxODgsImV4cCI6MjEwMDE2NDE4OH0.Is4V1cqZgt98NVH47CzhOwPliYWuI68SGm-KkDe5FLY";
@@ -115,10 +115,13 @@ function setupStudentScoreTable(){
  const table=$('scoreTable');$('content').insertBefore(table,$('strategyPanel'));
 }
 function renderScoreTableCoverage(){
+ const isPartial=r=>typeof ReportRecord!=='undefined'?ReportRecord.isPartial(r):Boolean(r.loss_main&&Object.prototype.hasOwnProperty.call(r.loss_main,'report_builder'));
  const loaded=records.filter(r=>r.type==='score').length;
  const shown=periodRecords().filter(r=>r.type==='score').length;
  const filtered=Boolean($('reportStart').value||$('reportEnd').value);
  $('scoreTableCoverage').textContent=`${filtered?'선택 기간':'전체 기간'} ${shown}건 표시 · 성적 기록 ${loaded}건 불러옴 · ${more.score?'이전 점수가 더 있습니다. 아래 버튼으로 불러오세요.':'모든 성적 기록을 불러왔습니다.'}`+(filtered?' 전체 누적 점수는 위의 전체 기간 버튼으로 확인하세요.':'')+' 선생님이 입력한 점수도 포함합니다. * 표시는 월만 알려진 시험의 임의 날짜입니다.';
+ const training=periodRecords().filter(r=>r.type==='score'&&isPartial(r)).length;
+ if(training)$('scoreTableCoverage').textContent+=' 지정 문항 훈련 '+training+'건은 원점수 평균·등급·추이에서 제외합니다.';
 }
 function setupAdminReview(){
  if(!identity?.isAdmin)return;
@@ -152,7 +155,7 @@ function renderAccuracy(scores,subset){
  $('accuracy').hidden=false;
  const period=$('reportStart').value||$('reportEnd').value?($('reportStart').value||'시작일 미지정')+' ~ '+($('reportEnd').value||'종료일 미지정'):'전체 기간';
  $('accuracyCoverage').textContent=period+' · 불러온 성적 '+scores.filter(r=>r.record_kind!=='score_only').length+'건, 오답노트 '+subset.filter(r=>r.type==='note').length+'건'+((more.score||more.note)?' · 이전 기록이 더 있어 추가로 불러오면 집계에 포함됩니다.':' · 불러온 기록 전체 기준입니다.');
- const analyses=scores.filter(r=>r.record_kind!=='score_only'),notes=subset.filter(r=>r.type==='note');
+ const analyses=scores.filter(r=>r.record_kind!=='score_only'&&!EnglishDomains.isPartialReport(r)),notes=subset.filter(r=>r.type==='note');
  const typeRows=$('accuracyTypeRows');typeRows.replaceChildren();
  for(const domain of EnglishDomains.domains){
   const stats=EnglishDomains.deriveRates(analyses,notes,domain,records),tr=element('tr');
@@ -173,7 +176,7 @@ function renderTimeAllocation(){
  if(!identity?.isAdmin)return;
  $('timeAllocation').hidden=false;
  const body=$('timeAllocationRows');body.replaceChildren();
- const subset=periodRecords(),scores=subset.filter(r=>r.type==='score'&&r.record_kind!=='score_only').sort(compare),recentScores=records.filter(r=>r.type==='score'&&r.record_kind!=='score_only').sort(compareReport).slice(0,10),notes=records.filter(r=>r.type==='note');
+ const subset=periodRecords(),scores=subset.filter(r=>r.type==='score'&&r.record_kind!=='score_only'&&!EnglishDomains.isPartialReport(r)).sort(compare),recentScores=records.filter(r=>r.type==='score'&&r.record_kind!=='score_only'&&!EnglishDomains.isPartialReport(r)).sort(compareReport).slice(0,10),notes=records.filter(r=>r.type==='note');
  const questionRates=EnglishDomains.questionRatesFromReports(recentScores,records).questions;
  const typeRates=EnglishDomains.domains.map(domain=>{
   const domainScores=recentScores.filter(score=>{
@@ -240,7 +243,7 @@ function renderTimeAllocation(){
 }
 function scoreChartRecords(){
  const start=$('reportStart').value,end=$('reportEnd').value;if(start&&end&&start>end)return [];
- return records.filter(r=>r.type==='score').map(r=>{
+ return records.filter(r=>r.type==='score'&&!EnglishDomains.isPartialReport(r)).map(r=>{
   const primary=reportDateKey(r)||(r.record_kind==='score_only'?examDateKey(r.exam_date):''),fallback=primary?'':dateKey(r.created_at),date=primary||fallback;
   return {...r,_chartDate:date,_chartFallback:!primary,_chartDateLabel:primary?reportDateLabel(r):fallback?fallback+' 제출 (시험일 미상)':'날짜 미상'};
  }).filter(r=>(!start&&!end)||Boolean(r._chartDate&&(!start||r._chartDate>=start)&&(!end||r._chartDate<=end)))
@@ -248,12 +251,14 @@ function scoreChartRecords(){
 }
 function renderReport(){
  renderScoreTableCoverage();
- const subset=periodRecords(),scores=subset.filter(r=>r.type==='score').sort(compareReport).reverse(),values=scores.map(r=>numericScore(r.real_score)).filter(v=>v!==null);
+ const subset=periodRecords(),scores=subset.filter(r=>r.type==='score'&&!EnglishDomains.isPartialReport(r)).sort(compareReport).reverse(),values=scores.map(r=>numericScore(r.real_score)).filter(v=>v!==null);
+ const trainingCount=subset.filter(r=>r.type==='score'&&EnglishDomains.isPartialReport(r)).length;
  const start=$('reportStart').value,end=$('reportEnd').value;
  $('reportError').textContent=start&&end&&start>end?'시작일은 종료일보다 늦을 수 없습니다. 기간을 다시 선택해 주세요.':'';
  const option=$('student').selectedOptions[0];$('reportStudent').textContent=identity&&identity.isAdmin?(option?option.textContent:'선택한 계정'):'내 학습 기록';
  $('reportPeriod').textContent=start&&end?start+' ~ '+end:start?start+' ~':end?'~ '+end:'';
  $('reportCoverage').textContent=(more.note||more.score)?'일부 기록만 반영했습니다.':'';
+ if(trainingCount)$('reportCoverage').textContent+=' 지정 문항 훈련 '+trainingCount+'건은 아래 기록표에서 확인할 수 있으며 원점수 집계에서는 제외합니다.';
  $('reportExams').textContent=scores.length+'건';$('reportAverage').textContent=values.length?(values.reduce((a,b)=>a+b,0)/values.length).toFixed(1)+'점':'미기록';
  const datedScores=scores.filter(r=>reportDateKey(r));$('reportLatest').textContent=datedScores.length?scoreDisplay(datedScores[datedScores.length-1].real_score):'미기록';$('reportFeedback').textContent=subset.filter(r=>r.feedback).length+'건';
  const chartRows=scoreChartRecords(),fallbackCount=chartRows.filter(r=>r._chartFallback&&r._chartDate).length,unknownCount=chartRows.filter(r=>!r._chartDate).length;
@@ -275,7 +280,7 @@ function renderScoreChart(rows){
  const title=document.createElementNS(NS,'title');title.textContent=(r._chartDateLabel||reportDateLabel(r))+' · '+(r.exam_title||'제목 없음')+' · '+value+'점';dot.appendChild(title);if(i===0||i===rows.length-1||rows.length<=10)shape('text',{x:x(i),y:height-12,'text-anchor':'middle',fill:'#607878','font-size':10},(r._chartFallback?(r._chartDate?r._chartDate.slice(5)+' 제출':'날짜 미상'):(r.exam_date_precision==='month'&&$('reportDateBasis').value==='exam'?(r._chartDate||reportDateKey(r)).slice(0,7)+'*':(r._chartDate||reportDateKey(r)).slice(5)))||'날짜 없음');});host.appendChild(svg);if(belowRange)host.appendChild(element('p','↓ 40점 미만: 화살표 옆 숫자는 실제 점수입니다.','report-caption'));
 }
 function renderDomains(scores,subset=scores){
- scores=scores.filter(r=>r.record_kind!=='score_only');
+ scores=scores.filter(r=>r.record_kind!=='score_only'&&!EnglishDomains.isPartialReport(r));
  const host=$('domainCards');host.replaceChildren();
  for(const domain of EnglishDomains.domains){
   const {key,label,range}=domain,stats=EnglishDomains.deriveRates(scores,subset.filter(r=>r.type==='note'),domain,records);
@@ -306,21 +311,31 @@ function renderPlans(subset){
 
 function render(){
  renderReport();
- const scores=records.filter(r=>r.type==='score');$('total').textContent=records.length;$('scores').textContent=scores.length;$('notes').textContent=records.length-scores.length;$('feedback').textContent=records.filter(r=>r.feedback).length;
+ const isPartial=r=>typeof ReportRecord!=='undefined'?ReportRecord.isPartial(r):Boolean(r.loss_main&&Object.prototype.hasOwnProperty.call(r.loss_main,'report_builder'));
+ const scores=records.filter(r=>r.type==='score'),trainingCount=scores.filter(isPartial).length;$('total').textContent=records.length;$('scores').textContent=scores.length-trainingCount;$('notes').textContent=records.length-scores.length;$('feedback').textContent=records.filter(r=>r.feedback).length;
  $('coverage').textContent=(more.note||more.score)?'일부 기록만 반영했습니다.':'';
- const tbody=$('scoreRows');tbody.replaceChildren();for(const r of periodRecords().filter(r=>r.type==='score').sort(compareReport).reverse()){const tr=element('tr');for(const value of [reportDateLabel(r),r.exam_title||'제목 없음',r.real_score===null||r.real_score===undefined||r.real_score===''?'미입력':r.real_score+'점',r.real_grade===null||r.real_grade===undefined||r.real_grade===''?'미입력':r.real_grade+'등급',present(r.target_score)?r.target_score+'점':'미기록',present(r.perceived_difficulty)?r.perceived_difficulty:'미기록'])tr.appendChild(element('td',value));tbody.appendChild(tr);}if(!periodRecords().some(r=>r.type==='score')){const td=element('td','선택 기간에 불러온 성적 기록이 없습니다.');td.colSpan=6;const tr=element('tr');tr.appendChild(td);tbody.appendChild(tr);}
+ if(trainingCount)$('coverage').textContent+=' 지정 문항 훈련 '+trainingCount+'건 · 원점수 집계 제외';
+ const tbody=$('scoreRows');tbody.replaceChildren();
+ for(const r of periodRecords().filter(r=>r.type==='score').sort(compareReport).reverse()){
+  const tr=element('tr'),partial=isPartial(r);
+  const score=partial?(typeof ReportRecord!=='undefined'?ReportRecord.scoreLabel(r):'기록 확인 필요'):(r.real_score===null||r.real_score===undefined||r.real_score===''?'미입력':r.real_score+'점');
+  const grade=partial?'등급 미산출':(r.real_grade===null||r.real_grade===undefined||r.real_grade===''?'미입력':r.real_grade+'등급');
+  const values=[reportDateLabel(r),(partial?'[지정 문항 훈련] ':'')+(r.exam_title||'제목 없음'),score,grade,present(r.target_score)?r.target_score+'점':'미기록',present(r.perceived_difficulty)?r.perceived_difficulty:'미기록'];
+  values.forEach((value,index)=>{const td=element('td');if(index===1){const link=element('a',value);link.href='score_view.html?id='+encodeURIComponent(r.id);td.appendChild(link);}else td.textContent=value;tr.appendChild(td);});tbody.appendChild(tr);
+ }
+ if(!periodRecords().some(r=>r.type==='score')){const td=element('td','선택 기간에 불러온 성적 기록이 없습니다.');td.colSpan=6;const tr=element('tr');tr.appendChild(td);tbody.appendChild(tr);}
  const query=$('search').value.trim().toLocaleLowerCase(), type=$('type').value,state=$('state').value;
  const filtered=records.filter(r=>(type==='all'||r.type===type)&&(state==='all'||(state==='done')===Boolean(r.feedback))&&((text(r.exam_title)+' '+text(r.question_info)).toLocaleLowerCase().includes(query))).sort(compare);
  $('filterCount').textContent=`불러온 ${records.length}건 중 ${filtered.length}건 표시 · 최신 제출순`;
  $('records').replaceChildren();for(const r of filtered){
   if(identity?.isAdmin){
    const item=element('article',undefined,'record record-index'),heading=element('h3');
-   const kind=r.type==='note'?'오답노트':r.record_kind==='score_only'?'성적':'분석지';
+   const kind=r.type==='note'?'오답노트':isPartial(r)?'지정 문항 훈련':r.record_kind==='score_only'?'성적':'분석지';
    const link=element('a','['+kind+'] '+(r.exam_title||'제목 없음')+(r.type==='note'&&r.question_info?' · '+r.question_info:''));
    link.href=(r.type==='note'?'view.html':'score_view.html')+'?id='+encodeURIComponent(r.id);link.target='_blank';link.rel='noopener noreferrer';link.title='학생 작성 원문과 피드백 보기 (새 탭)';
    heading.appendChild(link);item.appendChild(heading);$('records').appendChild(item);continue;
   }
-  const item=element('article',undefined,'record');item.appendChild(element('span',r.type==='note'?'심화 오답노트':r.record_kind==='score_only'?'점수 기록':'모의고사 분석지','tag'));const heading=element('h3',(r.exam_title||'제목 없음')+(r.type==='note'&&r.question_info?' · '+r.question_info:''));item.appendChild(heading);item.appendChild(element('p','제출일 '+dateLabel(r.created_at)+(r.type==='note'&&r.test_date?' · 시험일 '+r.test_date:r.type==='score'?' · 시험일 '+(examDateKey(r.exam_date)||'미상')+(r.exam_date_precision==='month'?' (임의 날짜)':''):''),'muted'));item.appendChild(element('span',r.feedback?'피드백 작성됨':'피드백 미작성',r.feedback?'tag done':'tag'));if(r.feedback){const details=element('details');details.appendChild(element('summary','선생님 피드백 펼치기'));details.appendChild(element('div',r.feedback,'feedback'));item.appendChild(details);} $('records').appendChild(item);}if(!filtered.length)$('records').appendChild(element('p',records.length?'조건에 맞는 기록이 없습니다.':'아직 제출된 기록이 없습니다.','empty'));controls();
+  const item=element('article',undefined,'record');item.appendChild(element('span',r.type==='note'?'심화 오답노트':isPartial(r)?'지정 문항 훈련':r.record_kind==='score_only'?'점수 기록':'모의고사 분석지','tag'));const heading=element('h3',(r.exam_title||'제목 없음')+(r.type==='note'&&r.question_info?' · '+r.question_info:''));item.appendChild(heading);item.appendChild(element('p','제출일 '+dateLabel(r.created_at)+(r.type==='note'&&r.test_date?' · 시험일 '+r.test_date:r.type==='score'?' · 시험일 '+(examDateKey(r.exam_date)||'미상')+(r.exam_date_precision==='month'?' (임의 날짜)':''):''),'muted'));item.appendChild(element('span',r.feedback?'피드백 작성됨':'피드백 미작성',r.feedback?'tag done':'tag'));if(r.feedback){const details=element('details');details.appendChild(element('summary','선생님 피드백 펼치기'));details.appendChild(element('div',r.feedback,'feedback'));item.appendChild(details);} $('records').appendChild(item);}if(!filtered.length)$('records').appendChild(element('p',records.length?'조건에 맞는 기록이 없습니다.':'아직 제출된 기록이 없습니다.','empty'));controls();
 }
 async function fetchPage(type,owner,cursor){
  const table=type==='note'?'notes':'score_reports';
