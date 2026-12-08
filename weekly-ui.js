@@ -41,7 +41,7 @@ function renderTask(){
  const plan=plans.find(p=>p.strategy_month===task.strategy_month);
  const p=panel(task.title);p.append(el("p",task.release_sunday+" ~ "+C.dateShift(task.release_sunday,6),"date"));if(task.material_path)p.append(item(task.material_name,"모의고사 PDF",[button("다운로드",()=>download(task),"primary")]));else p.append(el("p","모의고사 PDF 미첨부","muted"));host.append(p);
  if(plan){const strategy=C.normalizePlan(plan.plan_text),p2=panel("풀이 전략 · "+strategy.limit+"분");appendPlan(p2,strategy);host.append(p2);}else{const p2=panel("풀이 전략");p2.append(el("p","아직 등록된 풀이 전략이 없습니다.","muted"));host.append(p2);}
- const guide=panel("풀이 시 주의할 점"),g=C.guidance(scores,notes,task.release_sunday);
+ const guide=panel("과제"),g=C.guidance(scores,notes,task.release_sunday);
  if(task.instruction)guide.append(el("p",task.instruction,"notice"));
  for(const r of g.reasons)guide.append(el("p",r.label+" · 오답노트 "+r.count+"건","notice"));
  for(const r of g.weak)guide.append(el("p",r.label+" "+fmt(r.rate)+" ("+r.c+"/"+r.n+")","notice"));
