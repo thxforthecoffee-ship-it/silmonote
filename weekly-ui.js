@@ -1,6 +1,6 @@
 (function ui(root){
 "use strict";
-const C=root.WeeklyCore,$=id=>document.getElementById(id), mode=document.body.dataset.mode;
+const C=root.WeeklyCore,T=root.WeeklyTaskItems,$=id=>document.getElementById(id), mode=document.body.dataset.mode;
 const client=root.supabase.createClient("https://eseybtzpccvlddpsgwgb.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzZXlidHpwY2N2bGRkcHNnd2diIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1ODgxODgsImV4cCI6MjEwMDE2NDE4OH0.Is4V1cqZgt98NVH47CzhOwPliYWuI68SGm-KkDe5FLY");
 root.AppAccess.watch(client);
 let access=null, student=null, people=[], plans=[], tasks=[], materials=[], scores=[], notes=[], editing=null,busy=false,loading=false,epoch=0,loadedStudent=null,planEditor=null;
@@ -42,10 +42,14 @@ function renderTask(){
  const p=panel(task.title);p.append(el("p",task.release_sunday+" ~ "+C.dateShift(task.release_sunday,6),"date"));if(task.material_path)p.append(item(task.material_name,"모의고사 PDF",[button("다운로드",()=>download(task),"primary")]));else p.append(el("p","모의고사 PDF 미첨부","muted"));host.append(p);
  if(plan){const strategy=C.normalizePlan(plan.plan_text),p2=panel("풀이 전략 · "+strategy.limit+"분");appendPlan(p2,strategy);host.append(p2);}else{const p2=panel("풀이 전략");p2.append(el("p","아직 등록된 풀이 전략이 없습니다.","muted"));host.append(p2);}
  const guide=panel("과제"),g=C.guidance(scores,notes,task.release_sunday);
- if(task.instruction)guide.append(el("p",task.instruction,"notice"));
- for(const r of g.reasons)guide.append(el("p",r.label+" · 오답노트 "+r.count+"건","notice"));
- for(const r of g.weak)guide.append(el("p",r.label+" "+fmt(r.rate)+" ("+r.c+"/"+r.n+")","notice"));
- if(!g.reasons.length&&!g.weak.length&&!task.instruction)guide.append(el("p","분석할 이전 기록이 없습니다.","muted"));
+ const items=T.itemsFor(task),sum=T.summarize(items);
+ guide.append(el("p","강사 확인 "+sum.done+" / "+sum.total+"개","muted"));
+ for(const entry of items)guide.append(taskCheckRow(entry,{readOnly:true}));
+ if(g.reasons.length||g.weak.length){
+  const details=el("div",undefined,"task-reference");details.append(el("h3","학습 참고"));
+  for(const r of g.reasons)details.append(el("p",r.label+" · 오답노트 "+r.count+"건","muted"));
+  for(const r of g.weak)details.append(el("p",r.label+" "+fmt(r.rate)+" ("+r.c+"/"+r.n+")","muted"));guide.append(details);
+ }
  host.append(guide);
  if(plan){const prev=plans.find(p=>p.strategy_month===C.previousMonth(plan.strategy_month)),p3=panel("월별 유형별 정답률");comparison(p3,plan,prev);host.append(p3);}
 }
@@ -57,25 +61,49 @@ async function loadStudent(){const tab=new URLSearchParams(location.search).get(
 async function approvedPeople(){const all=[];for(let n=0;n<10000;n+=250){const r=unwrap(await client.from("profiles").select("id,name,is_approved").eq("is_approved",true).order("name").order("id").range(n,n+249),"학생 목록 조회");all.push(...r.filter(x=>x.id!==access.user.id));if(r.length<250)return all;}throw Error("학생 목록 범위를 확인하세요.");}
 function currentPlanLocked(){const month=$("planMonth").value+"-01";return plans.some(p=>p.strategy_month===month)&&tasks.some(t=>t.strategy_month===month&&t.release_sunday<=C.kstDate());}
 function drawPlan(){const month=$("planMonth").value+"-01";if(!C.validDate(month))throw Error("적용 월을 확인하세요.");const p=plans.find(x=>x.strategy_month===month),prev=plans.find(x=>x.strategy_month===C.previousMonth(month));planEditor.setPlan(p?.plan_text||"",{isLocked:currentPlanLocked(),previousText:prev?.plan_text||null});comparison($("adminCompare"),p,prev);}
-function clearTask(){editing=null;$("taskDate").disabled=false;$("taskDate").value=C.dateShift(C.kstDate(),-new Date(C.kstDate()+"T00:00:00Z").getUTCDay());$("taskTitle").value="";$("taskPdf").value="";$("taskInstruction").value="";$("fileHint").textContent="선택 사항 · PDF 최대 20MB";}
-function editTask(t){editing=t;$("taskDate").value=t.release_sunday;$("taskDate").disabled=true;$("taskTitle").value=t.title;$("taskInstruction").value=t.instruction||"";$("taskPdf").value="";$("fileHint").textContent=t.material_name?"현재: "+t.material_name+" · 변경 시 새 PDF 선택":"미첨부 · PDF 추가 가능";$("taskForm").scrollIntoView({block:"center",behavior:"smooth"});}
-async function changeCompletion(task,box){
- if(busy||loading){box.checked=task.completed===true;return;}
- const desired=box.checked,owner=selected();box.checked=task.completed===true;
+function clearTask(){editing=null;$("taskDate").disabled=false;$("taskDate").value=C.dateShift(C.kstDate(),-new Date(C.kstDate()+"T00:00:00Z").getUTCDay());$("taskTitle").value="";$("taskPdf").value="";setTaskRows([]);$("fileHint").textContent="선택 사항 · PDF 최대 20MB";}
+function editTask(t){editing=t;$("taskDate").value=t.release_sunday;$("taskDate").disabled=true;$("taskTitle").value=t.title;setTaskRows(T.itemsFor(t));$("taskPdf").value="";$("fileHint").textContent=t.material_name?"현재: "+t.material_name+" · 변경 시 새 PDF 선택":"미첨부 · PDF 추가 가능";$("taskForm").scrollIntoView({block:"center",behavior:"smooth"});}
+function addTaskRow(entry={id:null,text:""}){
+ const host=$("taskRows");if(host.children.length>=T.MAX){fail(Error("최대 50개의 과제를 등록할 수 있습니다."),$("taskFeedback"));return;}
+ const row=el("div",undefined,"task-edit-row");row.dataset.itemId=entry.id||"";
+ const input=el("textarea");input.rows=2;input.maxLength=1000;input.placeholder="예: 월요일 21–23번 심화 오답노트";input.value=entry.text;input.setAttribute("aria-label","개별 과제 내용");
+ const remove=button("삭제",()=>{if(busy)return;row.remove();if(!host.children.length)addTaskRow();},"task-remove");
+ row.append(input,remove);host.append(row);return input;
+}
+function setTaskRows(entries){const host=$("taskRows");host.replaceChildren();for(const entry of entries)addTaskRow(entry);if(!entries.length)addTaskRow();}
+function readTaskRows(){return [...$("taskRows").children].map(r=>({id:r.dataset.itemId||null,text:r.querySelector("textarea").value}));}
+function taskCheckRow(entry,{readOnly=false,future=false,onChange}={}){
+ const row=el("label",undefined,"task-check-row"),box=el("input"),text=el("span",entry.text,"task-check-text");
+ box.type="checkbox";box.checked=entry.completed===true;box.disabled=readOnly||future;
+ box.setAttribute("aria-label",entry.text+" · "+(entry.completed?"이행 완료":"미확인"));
+ if(!readOnly)box.addEventListener("change",()=>onChange(box));
+ row.append(text,box);return row;
+}
+async function changeCompletion(task,id,box){
+ if(busy||loading){box.checked=T.itemsFor(task).find(x=>x.id===id)?.completed===true;return;}
+ const desired=box.checked,owner=selected(),items=T.itemsFor(task);
+ box.checked=items.find(x=>x.id===id)?.completed===true;
  await guard(async()=>{
+  if(task.student_id!==owner||task.release_sunday>C.kstDate())throw Error("공개된 해당 학생 과제만 확인할 수 있습니다.");
+  const next=T.updateItem(items,id,desired),sum=T.summarize(next);
   await check(true);
-  const saved=unwrap(await client.from("weekly_student_tasks").update({completed:desired}).eq("id",task.id).eq("student_id",owner).select("id,completed").maybeSingle(),"이행 여부 저장");
-  if(!saved||saved.completed!==desired)throw Error("이행 여부 저장을 확인하지 못했습니다.");
-  task.completed=saved.completed;drawTasks();status("과제 이행 여부를 저장했습니다.");$("completionFeedback").textContent="저장 완료";
+  const saved=unwrap(await client.from("weekly_student_tasks").update({task_items:next,completed:sum.total>0&&sum.done===sum.total}).eq("id",task.id).eq("student_id",owner).eq("task_revision",task.task_revision).select("*").maybeSingle(),"이행 여부 저장");
+  if(!saved)throw Error("과제가 변경되었습니다. 새로고침 후 다시 확인해 주세요.");
+  await check(true);Object.assign(task,saved);drawTasks();status("과제 이행 여부를 저장했습니다.");$("completionFeedback").textContent="저장 완료";
  },$("completionFeedback"));
 }
 function drawTasks(){
- const host=$("taskList");host.replaceChildren();const released=tasks.filter(t=>t.release_sunday<=C.kstDate()),done=released.filter(t=>t.completed===true).length;
- $("completionSummary").textContent="공개 과제 "+released.length+"건 · 이행 완료 "+done+"건 · 미확인 "+(released.length-done)+"건";
+ const host=$("taskList");host.replaceChildren();
+ const released=tasks.filter(t=>t.release_sunday<=C.kstDate()),all=released.flatMap(t=>T.itemsFor(t)),sum=T.summarize(all);
+ $("completionSummary").textContent="공개 과제 "+sum.total+"개 · 이행 완료 "+sum.done+"개 · 미확인 "+(sum.total-sum.done)+"개";
  if(!tasks.length){host.append(el("p","등록된 과제가 없습니다.","muted"));return;}
  for(const t of tasks){
-  const future=t.release_sunday>C.kstDate(),label=el("label",undefined,"completion-check"),box=el("input");box.type="checkbox";box.checked=t.completed===true;box.disabled=future;box.setAttribute("aria-label",t.title+" 이행 완료");box.addEventListener("change",()=>changeCompletion(t,box));label.append(box,el("span",future?"공개 예정":box.checked?"이행 완료":"미확인"));
-  host.append(item(t.title,t.release_sunday+" · "+(future?"예약":"공개"),[label,...(t.material_path?[button("PDF",()=>download(t))]:[]),button("수정",()=>editTask(t))]));
+  const future=t.release_sunday>C.kstDate(),entries=T.itemsFor(t),progress=T.summarize(entries),group=el("section",undefined,"task-group");
+  group.append(item(t.title,t.release_sunday+" · "+(future?"예약":"공개")+" · "+progress.done+"/"+progress.total+"개 확인",[
+   ...(t.material_path?[button("PDF",()=>download(t))]:[]),button("수정",()=>editTask(t))
+  ]));
+  for(const entry of entries)group.append(taskCheckRow(entry,{future,onChange:box=>changeCompletion(t,entry.id,box)}));
+  host.append(group);
  }
 }
 async function fetchAdminStudent(owner){const ticket=++epoch;loading=true;loadedStudent=null;$("studentAdmin").hidden=true;if(!owner){loading=false;return;}try{await check(true);const values=await Promise.all([list("weekly_student_plans",owner,"*","student_id","strategy_month"),list("weekly_student_tasks",owner,"*","student_id","release_sunday"),list("weekly_student_materials",owner,"*","student_id","release_date"),list("score_reports",owner,"*","user_id"),list("notes",owner,"*","user_id")]);await check(true);if(ticket!==epoch||owner!==student)return;[plans,tasks,materials,scores,notes]=values;loadedStudent=owner;$("studentAdmin").hidden=false;drawPlan();clearTask();drawTasks();renderMaterials($("adminMaterials"),materials);}finally{if(ticket===epoch)loading=false;}}
@@ -90,10 +118,11 @@ async function loadAdmin(){
  $("studentSelect").addEventListener("change",async()=>{student=$("studentSelect").value;status("기록 불러오는 중…");try{await fetchAdminStudent(student);status("");}catch(e){fail(e);}});
  $("planMonth").addEventListener("change",()=>{try{$("planFeedback").textContent="";drawPlan();}catch(e){fail(e,$("planFeedback"));}});
  $("clearTask").addEventListener("click",clearTask);
+ $("addTaskRow").addEventListener("click",()=>{if(!busy)addTaskRow()?.focus();});
  $("planForm").addEventListener("submit",e=>{e.preventDefault();guard(async()=>{const owner=selected(),date=$("planMonth").value+"-01";if(!C.validDate(date))throw Error("적용 월을 확인하세요.");if(currentPlanLocked())throw Error("이미 공개된 월간 전략은 변경할 수 없습니다.");const plan=planEditor.read(),old=plans.find(x=>x.strategy_month===date);await check(true);
  let q=old?client.from("weekly_student_plans").update({plan_text:plan.plan_text}).eq("student_id",owner).eq("strategy_month",date):client.from("weekly_student_plans").insert({student_id:owner,strategy_month:date,plan_text:plan.plan_text});
  const saved=unwrap(await q.select("*").maybeSingle(),"월간 전략 저장");if(!saved)throw Error("이미 공개된 월간 전략은 변경할 수 없습니다.");plans=await list("weekly_student_plans",owner,"*","student_id","strategy_month");drawPlan();status("월간 전략을 저장했습니다.");$("planFeedback").textContent="저장 완료";},$("planFeedback"));});
- $("taskForm").addEventListener("submit",e=>{e.preventDefault();guard(async()=>{const owner=selected(),date=$("taskDate").value,title=trim("taskTitle"),instruction=$("taskInstruction").value.trim(),month=C.month(date);if(!C.sunday(date))throw Error("일요일을 선택하세요. 이번 주 일요일은 즉시 공개됩니다.");if(!editing&&tasks.some(t=>t.release_sunday===date))throw Error("이미 해당 일요일 과제가 있습니다. 목록에서 수정하세요.");const file=$("taskPdf").files[0],material=file?await upload(file):editing?{material_path:editing.material_path,material_name:editing.material_name}:null;await check(true);const values={title,instruction,...(material||{material_path:null,material_name:null})};let q=editing?client.from("weekly_student_tasks").update(values).eq("student_id",owner).eq("id",editing.id):client.from("weekly_student_tasks").insert({student_id:owner,release_sunday:date,strategy_month:month,...values});const saved=unwrap(await q.select("id").maybeSingle(),"과제 예약 저장");if(!saved)throw Error("과제 저장 결과를 확인하지 못했습니다.");tasks=await list("weekly_student_tasks",owner,"*","student_id","release_sunday");clearTask();drawTasks();planEditor?.setLocked(currentPlanLocked());status(date<=C.kstDate()?"과제를 저장했습니다. 학생에게 공개되었습니다.":"과제를 저장했습니다. "+date+" 일요일부터 공개됩니다.");$("taskFeedback").textContent=date<=C.kstDate()?"저장 완료 · 학생에게 공개됨":"저장 완료 · "+date+" 공개 예정";});});
+ $("taskForm").addEventListener("submit",e=>{e.preventDefault();guard(async()=>{const owner=selected(),date=$("taskDate").value,title=trim("taskTitle"),month=C.month(date),prepared=T.prepare(readTaskRows(),editing,title);if(!C.sunday(date))throw Error("일요일을 선택하세요. 이번 주 일요일은 즉시 공개됩니다.");if(!editing&&tasks.some(t=>t.release_sunday===date))throw Error("이미 해당 일요일 과제가 있습니다. 목록에서 수정하세요.");const file=$("taskPdf").files[0],material=file?await upload(file):editing?{material_path:editing.material_path,material_name:editing.material_name}:null;await check(true);const values={title,instruction:prepared.instruction,task_items:prepared.task_items,...(material||{material_path:null,material_name:null})};let q=editing?client.from("weekly_student_tasks").update({...values,completed:prepared.completed}).eq("student_id",owner).eq("id",editing.id).eq("task_revision",editing.task_revision):client.from("weekly_student_tasks").insert({student_id:owner,release_sunday:date,strategy_month:month,...values});const saved=unwrap(await q.select("id").maybeSingle(),"과제 예약 저장");if(!saved)throw Error("과제가 변경되었습니다. 새로고침 후 다시 확인해 주세요.");tasks=await list("weekly_student_tasks",owner,"*","student_id","release_sunday");clearTask();drawTasks();planEditor?.setLocked(currentPlanLocked());status(date<=C.kstDate()?"과제를 저장했습니다. 학생에게 공개되었습니다.":"과제를 저장했습니다. "+date+" 일요일부터 공개됩니다.");$("taskFeedback").textContent=date<=C.kstDate()?"저장 완료 · 학생에게 공개됨":"저장 완료 · "+date+" 공개 예정";});});
  $("materialForm").addEventListener("submit",e=>{e.preventDefault();guard(async()=>{const owner=selected(),title=trim("materialTitle"),date=$("materialDate").value;if(!C.validDate(date))throw Error("공개일을 확인하세요.");const material=await upload($("materialPdf").files[0]);await check(true);unwrap(await client.from("weekly_student_materials").insert({student_id:owner,title,release_date:date,...material}),"교재 등록");materials=await list("weekly_student_materials",owner,"*","student_id","release_date");$("materialForm").reset();$("materialDate").value=C.kstDate();renderMaterials($("adminMaterials"),materials);status("교재를 등록했습니다.");});});
  $("refreshZoom").addEventListener("click",()=>guard(async()=>{await refreshAdminZoom();status("");}));await refreshAdminZoom();
 }

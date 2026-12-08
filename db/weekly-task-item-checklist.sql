@@ -1,0 +1,6 @@
+alter table public.weekly_student_tasks add column task_items jsonb, add column task_revision integer not null default 0, add constraint weekly_task_items_array check (case when task_items is null then true when jsonb_typeof(task_items)='array' then jsonb_array_length(task_items) between 1 and 50 and octet_length(task_items::text)<=30000 else false end), add constraint weekly_task_revision_nonnegative check(task_revision>=0);
+grant insert(task_items) on public.weekly_student_tasks to authenticated;
+grant update(task_items) on public.weekly_student_tasks to authenticated;
+create function silmo_private.bump_weekly_task_revision() returns trigger language plpgsql security invoker set search_path='' as $$ begin new.task_revision:=old.task_revision+1;return new;end $$;
+revoke all on function silmo_private.bump_weekly_task_revision() from public,anon,authenticated;
+create trigger bump_weekly_task_revision before update on public.weekly_student_tasks for each row execute function silmo_private.bump_weekly_task_revision();
