@@ -30,7 +30,7 @@ function reportInfo(row){
  const valid=a=>a.every(q=>Number.isInteger(q)&&q>=1&&q<=45)&&new Set(a).size===a.length;
  if(![m.scope,m.wrong,m.unanswered].every(valid))return null;const scope=new Set(m.scope),wrong=new Set(m.wrong),blank=new Set(m.unanswered);
  if([...wrong,...blank].some(q=>!scope.has(q))||[...wrong].some(q=>blank.has(q)))return null;
- const date=validDate(row.exam_date)&&row.exam_date_precision!=="month"?row.exam_date:kstDate(row.created_at);
+ const date=validDate(row.exam_date)&&row.exam_date_precision!=="month"?row.exam_date:row.created_at?kstDate(row.created_at):"";
  if(!date)return null;
  let sig=null;try{const p=normalizePlan((row.time_allocation||[]).map(r=>{if(r.planned===null||r.planned===undefined||r.planned==="")throw Error("no plan");return (r.page||r.range)+" / "+r.planned;}).join("\n"));if(p.scope===compact(m.scope)&&p.limit===Number(m.limit_minutes))sig=signature(p);}catch(_){}
  return {date,scope,wrong,blank,sig,created:row.created_at||"",title:row.exam_title||"",id:String(row.id??"")};
@@ -53,7 +53,7 @@ function guidance(rows,notes,before){
  const reports=rows.map(reportInfo).filter(r=>r&&r.date<before).sort((a,b)=>b.date.localeCompare(a.date)||b.created.localeCompare(a.created));
  const recent=reports[0],weak=recent?rates([recent],recent.scope).filter(r=>r.n&&r.rate<100).sort((a,b)=>a.rate-b.rate||b.n-a.n).slice(0,2):[];
  const counters=new Map();
- for(const row of notes.filter(r=>{const d=validDate(r.test_date)?r.test_date:kstDate(r.created_at);return d&&d<before&&r.p1_result==="오답 (X)";}).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,12)){
+ for(const row of notes.filter(r=>{const d=validDate(r.test_date)?r.test_date:r.created_at?kstDate(r.created_at):"";return d&&d<before&&r.p1_result==="오답 (X)";}).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,12)){
  const reasons=[row.p2_reasons_a,row.p2_reasons_b,row.p3_checks].flatMap(v=>Array.isArray(v)?v:[]).filter(x=>typeof x==="string");
  const hits=new Set();for(const s of reasons)for(const [re,label]of RULES)if(re.test(s))hits.add(label);
  for(const key of hits)counters.set(key,(counters.get(key)||0)+1);
