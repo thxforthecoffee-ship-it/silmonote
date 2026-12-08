@@ -59,7 +59,25 @@ function currentPlanLocked(){const month=$("planMonth").value+"-01";return plans
 function drawPlan(){const month=$("planMonth").value+"-01";if(!C.validDate(month))throw Error("적용 월을 확인하세요.");const p=plans.find(x=>x.strategy_month===month),prev=plans.find(x=>x.strategy_month===C.previousMonth(month));planEditor.setPlan(p?.plan_text||"",{isLocked:currentPlanLocked(),previousText:prev?.plan_text||null});comparison($("adminCompare"),p,prev);}
 function clearTask(){editing=null;$("taskDate").disabled=false;$("taskDate").value=C.dateShift(C.kstDate(),-new Date(C.kstDate()+"T00:00:00Z").getUTCDay());$("taskTitle").value="";$("taskPdf").value="";$("taskInstruction").value="";$("fileHint").textContent="선택 사항 · PDF 최대 20MB";}
 function editTask(t){editing=t;$("taskDate").value=t.release_sunday;$("taskDate").disabled=true;$("taskTitle").value=t.title;$("taskInstruction").value=t.instruction||"";$("taskPdf").value="";$("fileHint").textContent=t.material_name?"현재: "+t.material_name+" · 변경 시 새 PDF 선택":"미첨부 · PDF 추가 가능";$("taskForm").scrollIntoView({block:"center",behavior:"smooth"});}
-function drawTasks(){const host=$("taskList");host.replaceChildren();if(!tasks.length)host.append(el("p","등록된 과제가 없습니다.","muted"));for(const t of tasks){const future=t.release_sunday>C.kstDate();host.append(item(t.title,t.release_sunday+" · "+(future?"예약":"공개"),[...(t.material_path?[button("PDF",()=>download(t))]:[]),button("수정",()=>editTask(t))]));}}
+async function changeCompletion(task,box){
+ if(busy||loading){box.checked=task.completed===true;return;}
+ const desired=box.checked,owner=selected();box.checked=task.completed===true;
+ await guard(async()=>{
+  await check(true);
+  const saved=unwrap(await client.from("weekly_student_tasks").update({completed:desired}).eq("id",task.id).eq("student_id",owner).select("id,completed").maybeSingle(),"이행 여부 저장");
+  if(!saved||saved.completed!==desired)throw Error("이행 여부 저장을 확인하지 못했습니다.");
+  task.completed=saved.completed;drawTasks();status("과제 이행 여부를 저장했습니다.");$("completionFeedback").textContent="저장 완료";
+ },$("completionFeedback"));
+}
+function drawTasks(){
+ const host=$("taskList");host.replaceChildren();const released=tasks.filter(t=>t.release_sunday<=C.kstDate()),done=released.filter(t=>t.completed===true).length;
+ $("completionSummary").textContent="공개 과제 "+released.length+"건 · 이행 완료 "+done+"건 · 미확인 "+(released.length-done)+"건";
+ if(!tasks.length){host.append(el("p","등록된 과제가 없습니다.","muted"));return;}
+ for(const t of tasks){
+  const future=t.release_sunday>C.kstDate(),label=el("label",undefined,"completion-check"),box=el("input");box.type="checkbox";box.checked=t.completed===true;box.disabled=future;box.setAttribute("aria-label",t.title+" 이행 완료");box.addEventListener("change",()=>changeCompletion(t,box));label.append(box,el("span",future?"공개 예정":box.checked?"이행 완료":"미확인"));
+  host.append(item(t.title,t.release_sunday+" · "+(future?"예약":"공개"),[label,...(t.material_path?[button("PDF",()=>download(t))]:[]),button("수정",()=>editTask(t))]));
+ }
+}
 async function fetchAdminStudent(owner){const ticket=++epoch;loading=true;loadedStudent=null;$("studentAdmin").hidden=true;if(!owner){loading=false;return;}try{await check(true);const values=await Promise.all([list("weekly_student_plans",owner,"*","student_id","strategy_month"),list("weekly_student_tasks",owner,"*","student_id","release_sunday"),list("weekly_student_materials",owner,"*","student_id","release_date"),list("score_reports",owner,"*","user_id"),list("notes",owner,"*","user_id")]);await check(true);if(ticket!==epoch||owner!==student)return;[plans,tasks,materials,scores,notes]=values;loadedStudent=owner;$("studentAdmin").hidden=false;drawPlan();clearTask();drawTasks();renderMaterials($("adminMaterials"),materials);}finally{if(ticket===epoch)loading=false;}}
 async function upload(file){if(!file||!file.size||file.size>20*1024*1024||!(/\.pdf$/i).test(file.name))throw Error("20MB 이하 PDF 파일을 선택하세요.");const bytes=new Uint8Array(await file.slice(0,5).arrayBuffer());if(String.fromCharCode(...bytes)!=="%PDF-")throw Error("올바른 PDF 파일을 선택하세요.");const a=await check(true),path=a.user.id+"/"+crypto.randomUUID()+".pdf";unwrap(await client.storage.from("weekly-study-pdfs").upload(path,file,{contentType:"application/pdf",upsert:false,cacheControl:"60"}),"파일 업로드");return {material_path:path,material_name:file.name.slice(0,200)};}
 async function refreshAdminZoom(){await check(true);const rows=unwrap(await client.from("weekly_zoom_requests").select("*").order("created_at",{ascending:false}).order("id",{ascending:false}).limit(100),"신청 목록 조회");await check(true);const host=$("adminZoom");host.replaceChildren();if(!rows.length)host.append(el("p","신청 내역이 없습니다.","muted"));for(const r of rows){const name=people.find(x=>x.id===r.student_id)?.name||"학생",buttons=[];for(const [s,l] of [["confirmed","확인"],["closed","종료"]])if(r.status!==s)buttons.push(button(l,()=>guard(async()=>{await check(true);const result=unwrap(await client.from("weekly_zoom_requests").update({status:s}).eq("id",r.id).select("id").maybeSingle(),"신청 상태 수정");if(!result)throw Error("신청 상태를 수정하지 못했습니다.");await refreshAdminZoom();status("상태를 저장했습니다.");})));host.append(item(name+" · "+r.preferred_at,zoomLabel(r.status)+(r.message?" · "+r.message:""),buttons));}}

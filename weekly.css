@@ -6,3 +6,5 @@
 .plan-row-actions{display:flex;gap:4px;justify-content:flex-end}.plan-icon{min-width:32px;padding:8px 5px;line-height:1.2;font-size:16px}.plan-total{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 18px;flex-wrap:wrap}.plan-total .muted{margin:0;font-weight:650;color:#347782}.plan-total .muted.error{color:#a32e2e}
 #copyPreviousPlan:disabled,#savePlan:disabled{opacity:.5}.plan-toolbar button{white-space:nowrap}
 @media(max-width:550px){.plan-head,.plan-row{grid-template-columns:25px minmax(0,1fr) 65px 98px;gap:5px}.plan-icon{min-width:29px;padding:8px 3px}.plan-row input{padding:9px 6px}.plan-head{font-size:11px}.plan-toolbar{flex-wrap:wrap}.plan-total{gap:7px}}
+
+.completion-check{display:inline-flex;align-items:center;gap:7px;margin:0;font-weight:600;white-space:nowrap;font-size:13px}.completion-check input{width:19px;height:19px;margin:0;accent-color:#347782;cursor:pointer}.completion-check input:disabled{cursor:default}.completion-check input:checked+span{color:#347782}#completionFeedback:empty{display:none}
