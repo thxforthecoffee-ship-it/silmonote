@@ -280,6 +280,16 @@
     return box;
   }
 
+  // Use the sentence's place in the passage, even when excerpts are reordered.
+  function positionName(n, total) {
+    if (n === 1) return '첫 문장';
+    if (n === total) return '마지막 문장';
+    if (n === 2) return '두 번째 문장';
+    if (n === total-1) return '끝에서 두 번째 문장';
+    const ordinal = ['','','','세','네','다섯','여섯','일곱','여덟','아홉','열'];
+    return ordinal[n] ? ordinal[n] + ' 번째 문장' : n + '번째 문장';
+  }
+
   function renderSentences(parent, sentences, answer = null, positions = []) {
     sentences.forEach((sentence, i) => {
       const row = node('div', null, 'sentence');
@@ -296,6 +306,16 @@
         line.append(gap, after);
       }
       const body = node('div',null,'sentence-body');
+      if (!answer && after !== undefined && blank(current)) {
+        const position = positions[i] ?? (sentences === current.reading ? i+1 : null);
+        const total = current.clue_sentences?.total;
+        if (Number.isInteger(position) && position > 0) {
+          const caption = node('small',null,'blank-position');
+          caption.append(node('b',positionName(position,total)));
+          if (Number.isInteger(total) && total >= position) caption.append(' · 전체 ' + total + '문장');
+          body.append(caption);
+        }
+      }
       body.append(line);
       if (!answer && sentences === current.reading) {
         const help = readingHelp(sentence,i);
@@ -540,6 +560,93 @@
   $('reasonText').oninput = updateReason;
   $('submitReason').onclick = submitReason;
 
+  function choicesReview(translations, answer, pick) {
+    const box = node('div',null,'review-choices');
+    const list = node('ol');
+    list.id = 'review-options';
+    list.hidden = true;
+    const hasKorean = Array.isArray(translations) && translations.length === current.choices.length &&
+      translations.every(hasText);
+    const label = hasKorean ? '선택지 해석' : '전체 선택지';
+    const button = node('button',label+' 보기','gloss-toggle');
+    button.type = 'button';
+    button.setAttribute('aria-controls',list.id);
+    button.setAttribute('aria-expanded','false');
+    button.onclick = () => {
+      list.hidden = !list.hidden;
+      button.setAttribute('aria-expanded',String(!list.hidden));
+      button.textContent = label + (list.hidden ? ' 보기' : ' 접기');
+    };
+    current.choices.forEach((choice,i) => {
+      const right = i+1 === answer, chosen = i+1 === pick;
+      const row = node('li',null,right ? 'right-choice' : chosen ? 'own-choice' : null);
+      const body = node('div');
+      if (right || chosen) body.append(node('b',right && chosen ? '내 답 · 정답' : right ? '정답' : '내 답'));
+      const source = node('p',choice);
+      if (current.number >= 23) source.lang = 'en';
+      body.append(source);
+      if (hasKorean) body.append(node('p',translations[i],'option-ko'));
+      row.append(node('span',symbols[i]),body);
+      list.append(row);
+    });
+    box.append(button,list);
+    return box;
+  }
+
+  function passageTranslations(text, translations) {
+    const lines = [...text.children];
+    if (!Array.isArray(translations) || lines.length !== translations.length || !translations.every(hasText)) return null;
+    const tools = node('div',null,'passage-tools');
+    const toggle = node('button','전체 해석 보기','gloss-toggle');
+    toggle.type = 'button';
+    text.id = 'graded-passage';
+    toggle.setAttribute('aria-controls',text.id);
+    toggle.setAttribute('aria-expanded','false');
+    tools.append(node('span','문장을 누르면 그 문장의 해석이 보여요.'),toggle);
+    const meanings = lines.map((line,i) => {
+      const ko = node('span',null,'sentence-ko');
+      ko.lang = 'ko';
+      ko.hidden = true;
+      ko.id = 'sentence-ko-' + i;
+      line.after(ko);
+      line.classList.add('lookup');
+      line.setAttribute('role','button');
+      line.setAttribute('aria-expanded','false');
+      line.setAttribute('aria-controls',ko.id);
+      line.tabIndex = 0;
+      const show = () => {
+        setOpen(i,ko.hidden);
+        updateToggle();
+      };
+      line.onclick = () => {
+        if (window.getSelection()?.isCollapsed !== false) show();
+      };
+      line.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (!e.repeat) show();
+        }
+      };
+      return ko;
+    });
+    function setOpen(i,open) {
+      meanings[i].textContent = open ? translations[i] : '';
+      meanings[i].hidden = !open;
+      lines[i].setAttribute('aria-expanded',String(open));
+    }
+    function updateToggle() {
+      const all = meanings.every(el => !el.hidden);
+      toggle.textContent = all ? '전체 해석 접기' : '전체 해석 보기';
+      toggle.setAttribute('aria-expanded',String(all));
+    }
+    toggle.onclick = () => {
+      const open = meanings.some(el => el.hidden);
+      lines.forEach((line,i) => setOpen(i,open));
+      updateToggle();
+    };
+    return tools;
+  }
+
   // Only a graded response carries this material. Insert text nodes exclusively.
   function fullReview(data, answer) {
     if (!data) return null;
@@ -617,7 +724,10 @@
       };
       cards.append(button);
     });
-    block.append(top,cards,heading,text);
+    block.append(top,cards,heading);
+    const controls = passageTranslations(text,data.ko?.sentences);
+    if (controls) block.append(controls);
+    block.append(text);
     return block;
   }
 
@@ -644,7 +754,7 @@
     const toggle = node('button','정답 넣기');
     toggle.type = 'button';
     toggle.setAttribute('aria-pressed','false');
-    head.append(node('b',(gapIndex+1) + '번 문장 · 빈칸'),toggle);
+    head.append(node('b','빈칸 · ' + positionName(gapIndex+1,lines.length)),toggle);
     const original = node('p',null,'inference-line');
     original.lang = 'en';
     const [before,after] = lines[gapIndex].split('____');
@@ -697,6 +807,7 @@
     review.replaceChildren();
     if (verdict !== 'correct') review.append(answerLine('내 답', pick, verdict));
     review.append(answerLine(verdict === 'correct' ? '내 답 · 정답' : '정답', answer, 'correct'));
+    review.append(choicesReview(guide?.ko?.options,answer,pick));
     const own = node('details', null, 'evidence');
     own.append(node('summary', '내가 쓴 근거 · ' + Math.ceil(evidence.ms / 1000) + '초'));
     if (evidence.text) own.append(node('p', evidence.text));

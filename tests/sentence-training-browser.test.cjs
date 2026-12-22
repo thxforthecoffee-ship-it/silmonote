@@ -23,7 +23,7 @@ async function open(browser, approved) {
         [['S','Second','두 번째 문장은'],['V',number+'.','여기까지입니다.']]
       ],
       context: number === 33 ? ['Before gap.', 'Missing ____ here.', 'After gap.'] : [],
-      clue_sentences: number === 33 ? {positions:[4,5,6],extra:[[3,'A crucial clue.']],
+      clue_sentences: number === 33 ? {total:6,positions:[4,5,6],extra:[[3,'A crucial clue.']],
         prompt:{ask:'Identify the request.',predict:'Predict the missing idea.'}} : null,
       choices: [1, 2, 3, 4, 5].map(i => `Option ${i}`)
     }));
@@ -44,6 +44,7 @@ async function open(browser, approved) {
         if (params.p_reason_ms == null) return { data: { locked: true } };
         const review = params.p_number === 33 ? {
           passage:[1,2,'A crucial clue.','Before gap.','Missing ____ here.','After gap.'],
+          ko:{sentences:['시작','둘째','단서','앞','빈칸 해석','뒤'],options:['하나','둘','셋','넷','다섯']},
           keywords:[['gap','빈칸'],['crucial clue','결정적 단서']], focus:[3,4],
           inference:{evidence:[['crucial clue','First clue.'],['Before gap','Second clue.']],
             connect:'After grading only.',completed:['One ','inference','.']}
@@ -103,7 +104,7 @@ async function open(browser, approved) {
     const grade = async (pattern, number, choice, times, handwritten = false) => {
       await p.waitForSelector('#reasoning');
       assert.ok(await p.isHidden('#result'));
-      assert.equal(await p.locator('.full-review,.keyword,.prediction,.inference').count(),0);
+      assert.equal(await p.locator('.full-review,.keyword,.prediction,.inference,.review-choices,.sentence-ko').count(),0);
       assert.doesNotMatch(await p.textContent('body'), /Test explanation/);
       const calls = await p.evaluate(() => window.attempts);
       const lock = calls.at(-1);
@@ -138,13 +139,28 @@ async function open(browser, approved) {
         await p.click('.inference-head button');
         assert.equal(await p.textContent('.inference-line'),'Missing ____ here.');
         await p.click('details.reason summary');
+        assert.equal(await p.locator('.sentence-ko:visible,.option-ko:visible').count(),0);
+        const sentence = p.locator('.passage .lookup').nth(4);
+        await sentence.click();
+        assert.equal(await p.locator('.sentence-ko:visible').innerText(),'빈칸 해석');
+        await sentence.press('Enter');
+        assert.equal(await p.locator('.sentence-ko:visible').count(),0);
+        await p.click('.passage-tools button');
+        assert.equal(await p.locator('.sentence-ko:visible').count(),6);
+        await p.click('.passage-tools button');
+        assert.equal(await p.locator('.sentence-ko:visible').count(),0);
+        await p.click('.review-choices button');
+        assert.equal(await p.locator('.option-ko:visible').count(),5);
+        assert.equal(await p.textContent('.right-choice .option-ko'),'둘');
+        assert.equal(await p.locator('.own-choice').count(),choice===1?1:0);
+        await p.click('.review-choices button');
       } else assert.equal(await p.locator('.inference').count(),0);
       assert.match(await p.innerText('#review'), /Test explanation/);
     };
     const checkChoices = async () => {
       assert.equal(await p.locator('#work input[type=radio]').count(), 5);
       assert.equal(await p.locator('.gloss').count(), 0);
-      assert.equal(await p.locator('.context-group,.full-review,.prediction,.inference').count(),0);
+      assert.equal(await p.locator('.context-group,.full-review,.prediction,.inference,.blank-position,.review-choices,.sentence-ko').count(),0);
       assert.doesNotMatch(await work(), /Opening|Second|Before gap|Missing|After gap|Test explanation/);
     };
     await p.click('#start');
@@ -216,6 +232,8 @@ async function open(browser, approved) {
     await p.clock.fastForward(119000);
     assert.match(await work(), /Before gap\.[\s\S]*Missing[\s\S]*After gap\./);
     assert.match(await work(),/추론 단서[\s\S]*A crucial clue/);
+    assert.equal(await p.textContent('.with-gap .blank-position'),'끝에서 두 번째 문장 · 전체 6문장');
+    assert.match(await p.textContent('.blank-position + p'),/Missing/);
     assert.deepEqual(await p.locator('.with-gap .prediction span').allTextContents(),
       ['Identify the request.','Predict the missing idea.']);
     assert.doesNotMatch(await p.textContent('body'),/After grading only/);
