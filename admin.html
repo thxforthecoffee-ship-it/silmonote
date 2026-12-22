@@ -40,6 +40,7 @@
     #operationResults { line-height:1.6; }
     @media(max-width:600px) { body { padding:12px; } .header { align-items:flex-start; gap:10px; } .header h2 { font-size:19px; } .card { padding:12px; } th,td { padding:8px; } }
   </style>
+  <link rel="stylesheet" href="sentence-admin.css?v=1">
 </head>
 <body>
 
@@ -55,9 +56,20 @@
       <p>학생을 선택해 모의고사 점수 변동과 영역별·문항별 정답률을 확인하세요.</p>
       <a href="history.html?view=score-accuracy" class="btn btn-history">영어 누적 학습 기록 ➜</a>
       <a href="weekly-admin.html" class="btn btn-history">주간 과제 · 월간 전략 관리</a>
-      <a href="sentence-training.html" class="btn btn-history">영어 핵심 문장 훈련</a>
+      <a href="sentence-training.html?v=2" class="btn btn-history">영어 핵심 문장 훈련</a>
       <a href="korean.html" class="btn btn-history">국어 기록 · 교사 확인 · 누적 리포트 ➜</a>
     </section>
+    <details class="card" id="sentenceAttempts">
+      <summary>학생별 핵심 문장 훈련 기록</summary>
+      <div class="toolbar">
+        <label for="attemptStudent">학생</label>
+        <select id="attemptStudent"><option value="">전체 학생</option></select>
+        <button type="button" id="refreshAttempts" class="btn btn-view">새로고침</button>
+      </div>
+      <p role="status" id="attemptStatus"></p>
+      <ol id="attemptRows" aria-label="핵심 문장 훈련 이력"></ol>
+      <button type="button" class="btn btn-view" id="moreAttempts" hidden>이전 기록 더 보기</button>
+    </details>
     <section class="card">
       <h3>⏳ 승인 대기 중인 학생</h3>
       <button id="refreshPending" type="button" class="btn btn-view">승인 대기 목록 새로고침</button>
@@ -97,6 +109,7 @@
 <script src="student-report-core.js?v=20261211-flow-group"></script>
 <script src="score-entry-core.js"></script>
 <script src="report-record.js?v=20261207-remove-three"></script>
+<script src="sentence-admin.js?v=1"></script>
   <script>
     const url = "https://eseybtzpccvlddpsgwgb.supabase.co";
     const key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzZXlidHpwY2N2bGRkcHNnd2diIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1ODgxODgsImV4cCI6MjEwMDE2NDE4OH0.Is4V1cqZgt98NVH47CzhOwPliYWuI68SGm-KkDe5FLY";
@@ -407,6 +420,7 @@
         adminAuthorized = true;
         byId('adminContent').hidden = false;
         byId('accessStatus').textContent = '';
+        window.SentenceAdmin?.init();
         await Promise.all([loadPendingStudents(), loadAllSubmissions()]);
       } catch (error) { byId('accessStatus').textContent = error.message; }
     }

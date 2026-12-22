@@ -57,7 +57,7 @@ footer { margin-top:6px }
 .timer-head { background:var(--paper); position:sticky; top:0; z-index:2; padding:12px 0 20px }
 .label { color:var(--muted); font-size:14px; font-weight:600; margin-bottom:6px }
 #stage { font-size:26px }
-#stage span { color:var(--blue); font-size:17px; margin-right:10px; vertical-align:3px; letter-spacing:0 }
+#stage span, #reasonTitle span { color:var(--blue); font-size:17px; margin-right:10px; vertical-align:3px; letter-spacing:0 }
 #clock { font:700 40px/1.15 system-ui,sans-serif; margin-left:auto; font-variant-numeric:tabular-nums; letter-spacing:-.04em; color:var(--blue) }
 #track { margin-top:18px; height:6px; background:#dae3f2; border-radius:3px; overflow:hidden }
 #track div { background:var(--blue); height:100%; transform-origin:left center }
@@ -124,7 +124,7 @@ dialog::backdrop { background:#0d203966 }
   .timer-head { padding:8px 0 13px }
   #track { margin-top:12px }
   #stage { font-size:21px }
-  #stage span { font-size:14px; vertical-align:2px; margin-right:7px }
+  #stage span, #reasonTitle span { font-size:14px; vertical-align:2px; margin-right:7px }
   #clock { font-size:33px }
   .label,footer,.footnote { font-size:12px }
   #work,#review { padding:18px 16px }
@@ -154,4 +154,39 @@ dialog::backdrop { background:#0d203966 }
   #flow { font-size:13px }
   .modes button { font-size:15px }
   .modes button span { padding:1px 5px }
+}
+
+/* The written reflection has its own clock and is outside the exam limit. */
+#reasoning .row { justify-content:space-between }
+#reasoning .label { margin:0 }
+.unlimited { font-size:13px; background:#e2f4ef; color:#116c5c; padding:4px 11px; border-radius:14px; white-space:nowrap }
+#reasonTitle { margin:8px 0 18px; font-size:28px }
+.explanation-pad { padding:24px 28px }
+#lockedChoice { display:flex; align-items:baseline; gap:12px; color:#193f83; background:#eff5ff; padding:12px 15px; border-radius:11px; letter-spacing:0; word-break:normal }
+#lockedChoice b { flex:none; font-size:14px }
+#reasonPrompt { margin:18px 0 12px; line-height:1.65; font-weight:600 }
+#reasonText { display:block; width:100%; min-height:82px; resize:vertical; background:white; border:1px solid #b6c9e3; border-radius:10px; padding:11px 14px; font:inherit; margin-bottom:16px; color:inherit }
+#reasonText::placeholder { color:#60718a }
+#reasonStatus { flex:1 1 200px; font-size:14px; color:var(--muted) }
+#reasonStatus.error { color:#b63322 }
+#workTools .ink-tools { margin-top:2px }
+#workTools .ink-tools button, #reasonTools .ink-tools button { touch-action:manipulation }
+.evidence { margin-top:20px; background:#f5f8fd; padding:15px 18px; border-radius:12px }
+.evidence summary { font-weight:650; cursor:pointer }
+.evidence p { margin-top:9px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere }
+.evidence img { display:block; margin-top:12px; background:white; width:100%; border-radius:8px }
+#flow li:last-child strong { font-size:13px }
+@media(min-width:721px) { #flow li + li::before { margin:0 8px 0 13px } }
+@media(max-width:720px) {
+  .explanation-pad { padding:16px }
+  #reasonTitle { font-size:24px; margin:7px 0 12px }
+  #reasonPrompt { margin:14px 0 9px; font-size:15px }
+  #reasoning .actions { margin-top:12px }
+  #submitReason { width:100% }
+  #reasonStatus { text-align:center; font-size:13px }
+  #lockedChoice { padding:11px 12px; gap:8px; font-size:15px }
+  #lockedChoice b { font-size:13px }
+  #flow li { text-align:center }
+  #flow li span { margin:0 5px }
+  .unlimited { font-size:12px; padding:4px 8px }
 }
