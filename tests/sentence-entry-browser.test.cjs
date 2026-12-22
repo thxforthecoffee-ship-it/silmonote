@@ -17,7 +17,7 @@ async function session(browser, admin) {
   await page.addInitScript(isAdmin => {
     const tables = {
       profiles:[{id:'a',name:'테스트 학생',is_approved:true}],
-      english_sentence_drills:[{year:2026,number:24}],
+      english_sentence_items:[{exam_code:'csat',year:2026,number:24}],
       english_sentence_attempts:[{id:'1',student_id:'a',year:2026,number:24,
         created_at:'2026-01-01T00:00:00Z',choice:3,correct_answer:2,reading_ms:11000,choice_ms:13000}]
     };

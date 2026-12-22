@@ -27,11 +27,11 @@ h1 { margin:0; font-size:24px; letter-spacing:-.04em; text-wrap:balance; word-br
 #sentenceAttempts .preview-questions:hover { text-decoration:underline; }
 #sentenceAttempts { color:#172f50; scroll-margin-top:16px; line-height:1.5; }
 #sentenceAttempts .toolbar { margin-top:16px; font-size:14px; font-weight:600; }
-#attemptStudent { min-width:135px; max-width:100%; padding:8px; color:#162b4a; background:#fff; border:1px solid #ced9e8; font-size:15px; min-height:40px; border-radius:7px; }
+#attemptStudent, #attemptExam { min-width:135px; max-width:100%; padding:8px; color:#162b4a; background:#fff; border:1px solid #ced9e8; font-size:15px; min-height:40px; border-radius:7px; }
 #attemptStatus, #attemptRows small, #attemptRows time, #attemptRows dt, .attempt-pending { display:block; font-size:13px; color:#566b85; }
 #attemptStatus { margin:12px 0; }
 #attemptRows { margin:0; padding:0; list-style:none; font-size:14px; font-variant-numeric:tabular-nums; }
-#attemptRows li { display:grid; grid-template-columns:minmax(145px,1.6fr) 112px 106px minmax(300px,3.5fr) 90px; gap:12px; align-items:center; padding:16px 0; border-top:1px solid #dee6ee; }
+#attemptRows li { display:grid; grid-template-columns:minmax(145px,1.6fr) 130px 106px minmax(300px,3.5fr) 90px; gap:12px; align-items:center; padding:16px 0; border-top:1px solid #dee6ee; }
 #attemptRows li:last-child { padding-bottom:0; }
 #attemptRows .attempt-who { overflow-wrap:anywhere; }
 #attemptRows .attempt-result b { border-radius:6px; padding:3px 7px; font-size:13px; }
@@ -62,13 +62,13 @@ h1 { margin:0; font-size:24px; letter-spacing:-.04em; text-wrap:balance; word-br
 #attemptRows .attempt-feedback .btn { border:0; background:#245bc6; color:#fff; padding:8px 16px; margin-left:auto; }
 #attemptRows .attempt-feedback .btn:hover:not(:disabled) { background:#174aa8; }
 @media(max-width:940px) {
-  #attemptRows li { grid-template-columns:minmax(145px,1fr) minmax(112px,1fr) minmax(106px,1fr) 90px; }
+  #attemptRows li { grid-template-columns:minmax(145px,1fr) minmax(118px,1fr) minmax(106px,1fr) 90px; }
   #attemptRows dl { grid-column:1/-1; grid-row:2; }
   #attemptRows .attempt-control, .attempt-pending { grid-column:4; grid-row:1; }
 }
 @media(max-width:590px) {
   #sentenceAttempts .toolbar { gap:7px; }
-  #attemptStudent { flex:1; min-width:100px; font-size:16px; }
+  #attemptStudent, #attemptExam { flex:1; min-width:100px; font-size:16px; }
   #attemptRows li { grid-template-columns:minmax(0,1fr) auto; gap:10px 5px; }
   #attemptRows dl { grid-row:3; }
   #attemptRows .attempt-control, .attempt-pending { grid-column:2; grid-row:2; }
@@ -77,4 +77,15 @@ h1 { margin:0; font-size:24px; letter-spacing:-.04em; text-wrap:balance; word-br
   #attemptRows .attempt-result { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
   #attemptRows .attempt-result small { margin-top:0; }
   #attemptRows dd, #attemptRows dt { font-size:12px; }
+}
+
+#attemptRows .attempt-what { word-break:keep-all }
+@media(max-width:700px) {
+  #sentenceAttempts .toolbar { display:grid; grid-template-columns:auto minmax(0,1fr) auto; column-gap:10px }
+  #attemptStudent,#attemptExam { min-width:0; width:100% }
+  #attemptExam { grid-column:2; grid-row:2 }
+  #sentenceAttempts label[for=attemptExam] { grid-column:1; grid-row:2 }
+  #sentenceAttempts .preview-questions { grid-column:3; grid-row:2; font-size:13px; padding:9px 0 }
+  #refreshAttempts { grid-column:3; grid-row:1 }
+  #attemptRows .attempt-what { font-size:13px }
 }

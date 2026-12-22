@@ -8,7 +8,7 @@
     return el;
   };
   const table = 'english_sentence_attempts';
-  const fields = 'id,year,number,submitted_at,choice,correct_answer,teacher_feedback,feedback_at';
+  const fields = 'id,exam_code,year,number,submitted_at,choice,correct_answer,teacher_feedback,feedback_at';
   const types = {20:'주장',22:'요지',23:'주제',24:'제목'};
   const number = n => '①②③④⑤'[n-1] || '미응답';
   const params = new URLSearchParams(location.search);
@@ -43,7 +43,7 @@
         AppAccess.assertCurrent(access.version);
         const [proof, question] = await Promise.all([
           own('reason_text,reason_png').eq('id',item.id).single(),
-          client.from('english_sentence_drills').select('choices')
+          client.from('english_sentence_items').select('choices').eq('exam_code',SentenceExam.code(item))
             .eq('year',item.year).eq('number',item.number).single()
         ]);
         AppAccess.assertCurrent(access.version);
@@ -77,7 +77,7 @@
 
   function card(item, token) {
     const article = make('article',null,'panel');
-    const title = make('h2', item.year + '학년도 ' + item.number + '번 · ' + (types[item.number] || '빈칸추론'));
+    const title = make('h2', SentenceExam.label(item) + ' · ' + item.number + '번 · ' + (types[item.number] || '빈칸추론'));
     const correct = item.choice === item.correct_answer;
     title.append(!item.choice ? make('b','미응답','missed') :
       correct ? make('b','정답','correct') : make('b','오답','wrong'));

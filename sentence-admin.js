@@ -4,12 +4,13 @@
   const $ = id => document.getElementById(id);
   const panel = $('sentenceAttempts');
   const students = $('attemptStudent');
+  const exams = $('attemptExam');
   const rows = $('attemptRows');
   const status = $('attemptStatus');
   const more = $('moreAttempts');
   const table = 'english_sentence_attempts';
   const pageSize = 20;
-  const fields = 'id,student_id,created_at,year,number,choice,correct_answer,reading_ms,context_ms,choice_ms,reason_ms,submitted_at,feedback_at';
+  const fields = 'id,student_id,created_at,exam_code,year,number,choice,correct_answer,reading_ms,context_ms,choice_ms,reason_ms,submitted_at,feedback_at';
   const feedbackFields = 'teacher_feedback,feedback_at,feedback_version';
   // Unsaved text survives closing a row or changing students, only in this page.
   const drafts = new Map();
@@ -223,7 +224,9 @@
     time.dateTime = item.created_at;
     who.append(node('strong', names.get(item.student_id) || '학생 · ' + item.student_id.slice(0,6)), time);
     const what = node('div', null, 'attempt-what');
-    what.append(node('strong', item.year + '학년도 ' + item.number + '번'), node('small', types[item.number] || '빈칸추론'));
+    what.append(node('strong',SentenceExam.series(item) + ' · ' + item.number + '번'),
+      node('small',SentenceExam.session(item)),
+      node('small',(types[item.number] || '빈칸추론') + (SentenceExam.practice(item) ? ' · 표현 변형' : '')));
     const result = node('div', null, 'attempt-result');
     const missed = item.choice == null;
     const correct = item.choice === item.correct_answer;
@@ -246,12 +249,12 @@
   async function load({append = false, refresh = false, initialAccess} = {}) {
     const token = append ? generation : ++generation;
     if (!active(token)) return;
-    const student = students.value;
+    const student = students.value, category = exams.value;
     if (!append) {
       rows.replaceChildren();
       cursor = null;
     }
-    if (refresh) students.disabled = true;
+    if (refresh) students.disabled = exams.disabled = true;
     more.hidden = true;
     status.textContent = '훈련 기록을 불러오는 중입니다.';
     try {
@@ -260,6 +263,8 @@
       let query = supabaseClient.from(table).select(fields)
         .order('created_at', {ascending:false}).order('id', {ascending:false});
       if (student) query = query.eq('student_id', student);
+      if (category === 'csat') query = query.eq('exam_code',category);
+      else if (category) query = query.like('exam_code',category + '-%');
       // Keyset paging keeps older attempts stable as new ones come in.
       if (cursor) query = query.or('created_at.lt.' + cursor.created_at + ',and(created_at.eq.' + cursor.created_at + ',id.lt.' + cursor.id + ')');
       const [profiles, {data, error}] = await Promise.all([refresh ? roster(token) : names, query.limit(pageSize+1)]);
@@ -285,7 +290,7 @@
       more.hidden = !append;
       status.textContent = '훈련 기록을 불러오지 못했습니다. 다시 시도해 주세요.';
     } finally {
-      if (active(token)) students.disabled = false;
+      if (active(token)) students.disabled = exams.disabled = false;
     }
   }
 
@@ -295,14 +300,14 @@
       AppAccess.watch(supabaseClient);
       const access = await requireAdmin();
       AppAccess.assertCurrent(access.version);
-      students.onchange = () => load();
+      students.onchange = exams.onchange = () => load();
       $('refreshAttempts').onclick = () => load({refresh:true});
       more.onclick = () => load({append:true});
       $('accessStatus').textContent = '';
       panel.hidden = false;
       load({refresh:true, initialAccess:access});
     } catch {
-      if (!supabaseClient) $('accessStatus').textContent = '연결을 확인한 뒤 새로고침해 주세요.';
+      if (!supabaseClient || !$('accessStatus').textContent) $('accessStatus').textContent = '연결을 확인한 뒤 새로고침해 주세요.';
     }
   }
   init();

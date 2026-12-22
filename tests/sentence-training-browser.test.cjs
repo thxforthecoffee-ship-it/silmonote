@@ -12,31 +12,42 @@ async function open(browser, approved) {
     if (host === 'https://cdn.jsdelivr.net') return route.fulfill({ contentType: 'text/javascript', body: '' });
     if (host !== origin) return route.abort();
     if (pathname === '/index.html') return route.fulfill({ contentType: 'text/html', body: 'Login' });
-    if (!/^\/(?:sentence-training\.html|sentence-(?:training|ink)\.(?:js|css)|app-access\.js)$/.test(pathname)) return route.abort();
+    if (!/^\/(?:sentence-training\.html|sentence-(?:training|ink|exam)\.(?:js|css)|app-access\.js)$/.test(pathname)) return route.abort();
     return route.fulfill({ path: path.join(__dirname, '..', pathname) });
   });
   await page.addInitScript(approved => {
     const drills = [20, 24, 33].map(number => ({
-      year: 2026, number, reading: [`Opening ${number}.`, `Second ${number}.`],
+      exam_code:'csat', year: 2026, number, reading: [`Opening ${number}.`, `Second ${number}.`],
+      chunks: [
+        [['S','Opening','첫 문장은'],['V',number+'.','여기까지입니다.']],
+        [['S','Second','두 번째 문장은'],['V',number+'.','여기까지입니다.']]
+      ],
       context: number === 33 ? ['Before gap.', 'Missing ____ here.', 'After gap.'] : [],
       choices: [1, 2, 3, 4, 5].map(i => `Option ${i}`)
     }));
+    for (const exam_code of ['g1-03-practice','g1-06-practice','g2-06-practice','g3-09-practice','g3-06-practice']) {
+      for (const number of [22,23,24]) drills.push({
+        exam_code,year:2026,number,reading:[exam_code+' A'+number,exam_code+' B'+number],context:[],
+        choices:[1,2,3,4,5].map(i=>exam_code+' option '+i),
+        paper_url:'https://wdown.ebsi.co.kr/test.pdf#page=3'
+      });
+    }
     window.attempts = [];
     window.supabase = { createClient: () => ({
       auth: { onAuthStateChange() {}, getUser: async () => ({ data: { user: { id: 'test' } } }) },
       async rpc(name, params) {
         if (name === 'is_admin') return { data: false };
-        if (name !== 'record_sentence_attempt') throw new Error('Unexpected RPC: ' + name);
+        if (name !== 'record_sentence_item') throw new Error('Unexpected RPC: ' + name);
         window.attempts.push(structuredClone(params));
         return { data: params.p_reason_ms == null ? { locked: true } : { answer: 2, explanation: 'Test explanation.' } };
       },
       from(table) {
-        if (table === 'english_sentence_drills') sessionStorage.setItem('requested', 'yes');
+        if (table === 'english_sentence_items') sessionStorage.setItem('requested', 'yes');
         const items = table === 'profiles' ? [{ id: 'test', is_approved: approved }] : drills;
         let rows = items;
         return {
           select(fields) {
-            if (table === 'english_sentence_drills' && /\*|answer|explanation/.test(fields)) {
+            if (table === 'english_sentence_items' && /\*|answer|explanation/.test(fields)) {
               throw new Error('Answer fields requested before submission');
             }
             return this;
@@ -45,7 +56,7 @@ async function open(browser, approved) {
           eq(key, value) { rows = rows.filter(item => item[key] === value); return this; },
           single() { return { data: rows.length === 1 ? rows[0] : null }; },
           maybeSingle() { return this.single(); },
-          then(resolve) { resolve({ data: rows.map(({ year, number }) => ({ year, number })) }); }
+          then(resolve) { resolve({ data: rows.map(({ exam_code, year, number }) => ({ exam_code, year, number })) }); }
         };
       }
     }) };
@@ -98,7 +109,7 @@ async function open(browser, approved) {
       await p.click('#submitReason');
       await p.waitForSelector('#verdict');
       const submit = await p.evaluate(() => window.attempts.at(-1));
-      for (const key of ['p_id', 'p_year', 'p_number', 'p_choice', 'p_reading_ms', 'p_context_ms', 'p_choice_ms']) {
+      for (const key of ['p_id', 'p_exam_code', 'p_year', 'p_number', 'p_choice', 'p_reading_ms', 'p_context_ms', 'p_choice_ms']) {
         assert.equal(submit[key], lock[key]);
       }
       assert.equal(submit.p_reason_ms, 7000);
@@ -109,10 +120,40 @@ async function open(browser, approved) {
     };
     const checkChoices = async () => {
       assert.equal(await p.locator('#work input[type=radio]').count(), 5);
+      assert.equal(await p.locator('.gloss').count(), 0);
       assert.doesNotMatch(await work(), /Opening|Second|Before gap|Missing|After gap|Test explanation/);
     };
     await p.click('#start');
     await p.waitForSelector('#work');
+    const toggles = p.locator('.gloss-toggle');
+    assert.equal(await toggles.count(), 2);
+    assert.equal(await p.locator('.gloss-meaning').count(), 0);
+    await p.click('#workTools [data-tool="pen"]');
+    const line = p.locator('.sentence-body > p').last();
+    const box = await line.boundingBox();
+    await p.mouse.move(box.x+10, box.y+10);
+    await p.mouse.down();
+    await p.mouse.move(box.x+40, box.y+10, {steps:6});
+    await p.mouse.up();
+    const inkOnSecond = () => line.evaluate(el => {
+      const surface = document.querySelector('#work canvas');
+      const area = surface.getBoundingClientRect(), rect = el.getBoundingClientRect();
+      const pixel = surface.getContext('2d').getImageData(
+        (rect.x-area.x+25)*surface.width/area.width, (rect.y-area.y+10)*surface.height/area.height, 1, 1);
+      return pixel.data[3] > 0;
+    });
+    assert.ok(await inkOnSecond());
+    await toggles.first().click();
+    assert.ok(await inkOnSecond());
+    assert.deepEqual(await p.locator('.gloss-original').allTextContents(), ['Opening','24.']);
+    assert.deepEqual(await p.locator('.gloss-meaning').allTextContents(), ['첫 문장은','여기까지입니다.']);
+    assert.equal(await toggles.last().getAttribute('aria-expanded'), 'false');
+    await toggles.last().click();
+    await toggles.first().click();
+    assert.ok(await inkOnSecond());
+    assert.equal(await toggles.first().getAttribute('aria-expanded'), 'false');
+    assert.match(await work(), /두 번째 문장은/);
+    assert.doesNotMatch(await work(), /첫 문장은/);
     await p.clock.fastForward(59000);
     assert.match(await work(), /Opening 24\.[\s\S]*Second 24\./);
     assert.doesNotMatch(await work(), /Option/);
@@ -126,6 +167,7 @@ async function open(browser, approved) {
 
     await p.click('#retry');
     await p.waitForSelector('#work');
+    assert.equal(await p.locator('.gloss-meaning').count(), 0);
     assert.doesNotMatch(await p.textContent('body'), /Test explanation/);
     await p.clock.fastForward(121000); // Resume after both deadlines while backgrounded.
     await grade(/미응답/, 24, null, [60000, null, 60000]);
@@ -141,6 +183,7 @@ async function open(browser, approved) {
     await p.clock.runFor(1000);
     await p.clock.fastForward(119000);
     assert.match(await work(), /Before gap\.[\s\S]*Missing[\s\S]*After gap\./);
+    assert.equal(await p.locator('.gloss').count(), 0);
     assert.doesNotMatch(await work(), /Opening|Second|Option/);
     await p.clock.runFor(1000);
     await checkChoices();
@@ -162,6 +205,45 @@ async function open(browser, approved) {
     await p.clock.fastForward(5000);
     await p.click('#advance');
     await grade(/오답/, 33, 1, [14000, 23000, 5000], true);
-    console.log('Sentence training access, phase timing, locked answers and delayed grading passed.');
+    await p.click('#list');
+    await p.click('[data-category="g3"]');
+    await p.selectOption('#sitting','2026:g3-06-practice');
+    assert.deepEqual(await p.locator('#questions button').allTextContents(),['22번 요지','23번 주제','24번 제목']);
+    assert.ok(await p.isHidden('#types'));
+    assert.match(await p.innerText('#origin'),/기출 변형/);
+    await p.click('#start');
+    for (const number of [22,23,24]) {
+      await p.waitForSelector('#work');
+      assert.match(await p.innerText('#source'),/2026년 6월 고3 모평/);
+      assert.match(await work(),new RegExp('g3-06-practice A'+number));
+      assert.equal(await p.locator('.paper-link').count(),0);
+      await p.clock.fastForward(15000);
+      await p.click('#advance');
+      await checkChoices();
+      assert.doesNotMatch(await work(),/practice A/);
+      await choose(2);
+      await p.clock.fastForward(9000);
+      await p.click('#advance');
+      await grade(/정답/,number,2,[15000,null,9000]);
+      assert.equal(await p.evaluate(()=>window.attempts.at(-1).p_exam_code),'g3-06-practice');
+      assert.ok(await p.isVisible('.paper-link'));
+      if (number < 24) await p.click('#next');
+    }
+    assert.ok(await p.isHidden('#next'));
+    await p.click('#list');
+    assert.equal(await p.locator('#questions .correct').count(),3);
+    await p.selectOption('#sitting','2026:g3-09-practice');
+    assert.equal(await p.locator('#questions .correct').count(),0);
+    for (const cat of ['g1','g2']) {
+      await p.click('[data-category="'+cat+'"]');
+      assert.equal(await p.locator('#questions button').count(),3);
+      assert.equal(await p.locator('#questions .correct').count(),0);
+    }
+    await p.click('[data-category="csat"]');
+    assert.match(await p.innerText('#origin'),/원문/);
+    assert.equal(await p.locator('#questions .missed').count(),1);
+    await p.click('[data-mode="claim"]');
+    assert.match(await p.innerText('#questions'),/20번 주장/);
+    console.log('Passed separate sessions, 22–24 sequence, access, phase timing, locked answers and delayed grading.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

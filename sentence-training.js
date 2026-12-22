@@ -20,12 +20,14 @@
     blank:[{title:'첫 두 문장', field:'reading', seconds:120},
            {title:'빈칸 앞뒤 문맥', field:'context', seconds:120}, choose]
   };
+  plans.claim = plans.main;
+  const exam = window.SentenceExam;
   const blank = q => q.number >= 31 && q.number <= 34;
-  const idOf = q => q.year + '-' + q.number;
-  const title = q => q.year + '학년도 수능 영어 · ' + q.number + '번 · ' + (types[q.number] || '빈칸추론');
+  const idOf = exam.id;
+  const title = q => exam.label(q) + ' · ' + q.number + '번 · ' + (types[q.number] || '빈칸추론');
   const symbols = '①②③④⑤';
   const labels = {correct:'정답', wrong:'오답', missed:'미응답'};
-  const table = 'english_sentence_drills';
+  const table = 'english_sentence_items';
   let client, access, menu, current, mode = 'main', busy = false;
   const selected = {};
   let round = null;
@@ -75,71 +77,104 @@
         $('back').textContent = '학생별 훈련 기록';
         $('privacy').textContent = '관리자 체험 모드입니다. 풀이와 근거는 학생 기록에 저장되지 않습니다.';
       }
-      const {data, error} = await client.from(table).select('year,number')
-        .order('year', {ascending:false}).order('number', {ascending:true});
+      const {data,error} = await client.from(table).select('exam_code,year,number')
+        .order('year',{ascending:false}).order('exam_code',{ascending:false}).order('number');
       AppAccess.assertCurrent(access.version);
       if (error) throw error;
       if (!data?.length) return showError('현재 열려 있는 훈련 문항이 없습니다.');
       menu = data;
-      // Start with the latest title question. Each mode remembers its own selection.
-      selected.main = menu.find(q => q.number === 24);
-      for (const b of document.querySelectorAll('[data-mode]')) {
-        b.disabled = !questions(b.dataset.mode).length;
-        b.onclick = () => { if (!busy) renderMenu(b.dataset.mode); };
+      for (const button of document.querySelectorAll('[data-category]')) {
+        button.disabled = !menu.some(q => exam.category(q) === button.dataset.category);
+        button.onclick = () => { if (!busy) selectCategory(button.dataset.category); };
       }
-      renderMenu(questions('main').length ? 'main' : 'blank');
+      for (const button of document.querySelectorAll('[data-mode]')) {
+        button.onclick = () => { if (!busy) renderMenu(button.dataset.mode); };
+      }
+      $('sitting').onchange = () => {
+        if (busy) return;
+        sessions[category] = $('sitting').value;
+        renderMenu(mode);
+      };
+      selectCategory(menu.some(q => exam.category(q)==='csat') ? 'csat' : exam.category(menu[0]));
       screen('setup');
     } catch {
       showError('훈련 문항을 불러오지 못했습니다. 로그인과 네트워크 연결을 확인해 주세요.');
     }
   }
 
-  const questions = key => menu.filter(q => blank(q) === (key === 'blank'));
-  function renderMenu(key) {
-    mode = key;
-    const list = questions(mode);
-    selected[mode] ||= list[0];
-    for (const button of document.querySelectorAll('[data-mode]')) {
-      button.setAttribute('aria-pressed', button.dataset.mode === mode);
+  let category;
+  const sessions = {};
+  const questionMode = q => blank(q) ? 'blank' : q.number === 20 ? 'claim' : 'main';
+  const questions = key => menu.filter(q => exam.key(q) === sessions[category] && questionMode(q) === key)
+    .sort((a,b) => a.number - b.number);
+
+  function selectCategory(next) {
+    category = next;
+    for (const button of document.querySelectorAll('[data-category]')) {
+      button.setAttribute('aria-pressed', button.dataset.category === category);
     }
+    const exams = new Map(menu.filter(q => exam.category(q) === category).map(q => [exam.key(q),q]));
+    const options = [];
+    for (const [key,q] of exams) {
+      const suffix = category === 'csat' ? ' 수능 · 홀수형' : exam.practice(q) ? ' · 기출 변형' : ' · 기출 원문';
+      options.push(new Option(exam.session(q) + suffix,key));
+    }
+    $('sitting').replaceChildren(...options);
+    sessions[category] ||= options[0].value;
+    $('sitting').value = sessions[category];
+    renderMenu('main');
+  }
+
+  function renderMenu(key) {
+    const available = ['main','claim','blank'].filter(type => questions(type).length);
+    mode = available.includes(key) ? key : available[0];
+    const list = questions(mode);
+    const slot = sessions[category] + ':' + mode;
+    selected[slot] ||= list[0];
+    $('types').hidden = available.length < 2;
+    for (const b of document.querySelectorAll('[data-mode]')) {
+      b.hidden = !available.includes(b.dataset.mode);
+      b.setAttribute('aria-pressed', b.dataset.mode === mode);
+    }
+    const isPractice = exam.practice(list[0]);
+    $('origin').textContent = isPractice ? '기출 변형' : '기출 원문';
+    $('paper').textContent = exam.source(list[0]);
+    $('adaptation').hidden = !isPractice;
     const steps = [...plans[mode], {title:'근거 작성'}];
     $('flow').replaceChildren(...steps.map((step, i) => {
       const item = node('li');
-      item.append(node('b', i+1), node('span', step.field === 'context' ? '빈칸 문맥' : step.title), node('strong', step.seconds ? step.seconds/60 + '분' : '제한 없음'));
+      item.append(node('b',i+1),node('span',step.field === 'context' ? '빈칸 문맥' : step.title),node('strong',step.seconds ? step.seconds/60 + '분' : '제한 없음'));
       return item;
     }));
-    $('questions').replaceChildren();
-    for (const year of new Set(list.map(q => q.year))) {
-      const row = node('div', null, 'year');
-      row.append(node('h3', year + '학년도'));
-      for (const q of list.filter(item => item.year === year)) {
-        const button = node('button', null, 'question');
-        button.type = 'button';
-        button.dataset.year = year;
-        button.dataset.number = q.number;
-        const last = lastResult(q);
-        const label = q.number + '번' + (types[q.number] ? ' ' + types[q.number] : '');
-        button.append(node('span', label));
-        if (Object.hasOwn(labels, last)) button.append(node('small', labels[last], last));
-        button.setAttribute('aria-label', year + '학년도 ' + label + (labels[last] ? ', 최근 ' + labels[last] : ''));
-        button.onclick = () => {
-          if (busy) return;
-          selected[mode] = q;
-          updatePicker();
-        };
-        row.append(button);
-      }
-      $('questions').append(row);
-    }
+    $('questions').style.setProperty('--columns',list.length);
+    $('questions').replaceChildren(...list.map(q => {
+      const b = node('button',null,'question');
+      b.type = 'button';
+      b.dataset.year = q.year;
+      b.dataset.number = q.number;
+      b.dataset.id = idOf(q);
+      const last = lastResult(q);
+      const label = q.number + '번' + (types[q.number] ? ' ' + types[q.number] : '');
+      b.append(node('span',label));
+      if (Object.hasOwn(labels,last)) b.append(node('small',labels[last],last));
+      b.setAttribute('aria-label', exam.label(q) + ' ' + label + (labels[last] ? ', 최근 ' + labels[last] : ''));
+      b.onclick = () => {
+        if (busy) return;
+        selected[slot] = q;
+        updatePicker();
+      };
+      return b;
+    }));
     updatePicker();
   }
 
+  const selection = () => selected[sessions[category] + ':' + mode];
   function updatePicker() {
-    const q = selected[mode];
+    const q = selection();
     for (const b of document.querySelectorAll('.question')) {
-      b.setAttribute('aria-pressed', idOf(b.dataset) === idOf(q));
+      b.setAttribute('aria-pressed', b.dataset.id === idOf(q));
     }
-    $('start').textContent = q.year + '학년도 ' + q.number + '번 시작하기 →';
+    $('start').textContent = q.number + '번 ' + (types[q.number] || '빈칸추론') + ' 시작하기 →';
   }
 
   async function loadQuestion(q) {
@@ -150,13 +185,14 @@
     $('setup').inert = $('result').inert = true;
     try {
       const {data, error} = await client.from(table)
-        .select('year,number,reading,context,choices')
+        .select('exam_code,year,number,reading,context,choices,paper_url,chunks')
+        .eq('exam_code',exam.code(q))
         .eq('year', q.year).eq('number', q.number).single();
       AppAccess.assertCurrent(access.version);
       if (error || !data || idOf(data) !== idOf(q) || data.reading?.length !== 2 ||
           (blank(q) && !(data.context?.length >= 2)) || data.choices?.length !== 5) throw Error();
       current = data;
-      selected[mode] = q;
+      selected[sessions[category] + ':' + mode] = q;
       start();
     } catch {
       showError('해당 문항을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.');
@@ -180,6 +216,46 @@
     timer = setInterval(tick, 100);
   }
 
+  // The English line stays in place when its own phrase-by-phrase reading opens.
+  function readingHelp(sentence, i) {
+    const parts = current.chunks?.[i];
+    const roles = {S:'주어',V:'서술어',M:'수식어구',C:'연결어'};
+    if (!Array.isArray(parts) || !parts.length ||
+        !parts.every(p => Array.isArray(p) && p.length === 3 && Object.hasOwn(roles,p[0]) &&
+          typeof p[1] === 'string' && typeof p[2] === 'string' && p[2].trim()) ||
+        parts.map(p => p[1]).join(' ') !== sentence ||
+        parts.some(([,en,ko]) => en.includes('____') !== ko.includes('____'))) return null;
+    const host = node('div',null,'gloss');
+    const toggle = node('button','해석 보기','gloss-toggle');
+    toggle.type = 'button';
+    const list = node('ol',null,'gloss-list');
+    list.hidden = true;
+    list.id = 'reading-guide-' + i;
+    list.setAttribute('aria-label',(i+1) + '번 문장 영어 어순 해석');
+    toggle.setAttribute('aria-expanded','false');
+    toggle.setAttribute('aria-label',(i+1) + '번 문장 해석 보기');
+    toggle.setAttribute('aria-controls',list.id);
+    toggle.onclick = () => {
+      if (!round || round.index !== 0 || Date.now() >= round.end) return tick();
+      list.hidden = !list.hidden;
+      toggle.textContent = list.hidden ? '해석 보기' : '해석 접기';
+      toggle.setAttribute('aria-label',(i+1) + '번 문장 ' + toggle.textContent);
+      toggle.setAttribute('aria-expanded',String(!list.hidden));
+      if (!list.hidden && !list.childElementCount) {
+        for (const [role,en,ko] of parts) {
+          const chunk = node('li',null,'part-' + role);
+          const source = node('span',en,'gloss-original');
+          source.lang = 'en';
+          chunk.append(node('b',roles[role]),source,node('span',ko,'gloss-meaning'));
+          list.append(chunk);
+        }
+      }
+      workInk?.resize?.();
+    };
+    host.append(toggle,list);
+    return host;
+  }
+
   function renderSentences(parent, sentences, answer = null) {
     sentences.forEach((sentence, i) => {
       const row = node('div', null, 'sentence');
@@ -195,7 +271,13 @@
         }
         line.append(gap, after);
       }
-      row.append(node('span', String(i+1).padStart(2, '0'), 'num'), line);
+      const body = node('div',null,'sentence-body');
+      body.append(line);
+      if (!answer && sentences === current.reading) {
+        const help = readingHelp(sentence,i);
+        if (help) body.append(help);
+      }
+      row.append(node('span', String(i+1).padStart(2,'0'), 'num'), body);
       parent.append(row);
     });
   }
@@ -305,7 +387,7 @@
   // duplicate an attempt. A lock never returns the key, only a completed reason does.
   async function sendAttempt(attempt, evidence) {
     AppAccess.assertCurrent(access.version);
-    const {data, error} = await client.rpc('record_sentence_attempt', {
+    const {data, error} = await client.rpc('record_sentence_item', {
       ...attempt.fields,
       p_reason_text:evidence?.text || null,
       p_reason_png:evidence?.png || null,
@@ -339,7 +421,7 @@
       elapsed:times.reading + (times.context || 0) + times.choice,
       fields:{
         p_id:crypto.randomUUID(), p_owner:access.user.id,
-        p_year:current.year, p_number:current.number, p_choice:pick,
+        p_exam_code:exam.code(current), p_year:current.year, p_number:current.number, p_choice:pick,
         p_reading_ms:times.reading, p_context_ms:times.context ?? null, p_choice_ms:times.choice
       }
     };
@@ -455,8 +537,24 @@
     recap.append(node('h2', blank(current) ? '정답을 넣어 다시 읽기' : '핵심 두 문장 다시 읽기'));
     renderSentences(recap, [...new Set([...current.reading, ...current.context])], answer);
     review.append(recap);
+    if (current.paper_url) {
+      try {
+        const paper = new URL(current.paper_url);
+        if (paper.protocol === 'https:' && ['wdown.ebsi.co.kr','cdn.kice.re.kr','naltam.com'].includes(paper.hostname)
+            && paper.pathname.toLowerCase().endsWith('.pdf')) {
+          const link = node('a','원문 문제지에서 비교하기 ↗','paper-link');
+          link.href = paper.href;
+          link.rel = 'noopener noreferrer';
+          link.target = '_blank';
+          review.append(link);
+        }
+      } catch { /* A missing source must never prevent displaying the result. */ }
+    }
     $('verdict').focus({preventScroll:true});
-    $('next').hidden = questions(mode).length < 2;
+    const list = questions(mode);
+    const following = list[list.findIndex(q => idOf(q) === idOf(current)) + 1];
+    $('next').hidden = !following;
+    if (following) $('next').textContent = following.number + '번 ' + (types[following.number] || '빈칸추론') + ' 풀기 →';
   }
 
   function toMenu() {
@@ -470,13 +568,13 @@
   }
 
   $('advance').onclick = advance;
-  $('start').onclick = () => loadQuestion(selected[mode]);
+  $('start').onclick = () => loadQuestion(selection());
   $('list').onclick = toMenu;
   $('retry').onclick = start;
   $('next').onclick = () => {
     const list = questions(mode);
     const index = list.findIndex(q => idOf(q) === idOf(current));
-    loadQuestion(list[(index + 1) % list.length]);
+    if (index >= 0 && list[index+1]) loadQuestion(list[index+1]);
   };
   $('reload').onclick = () => location.reload();
   $('exit').onclick = () => {

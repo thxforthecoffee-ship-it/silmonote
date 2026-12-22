@@ -9,7 +9,7 @@ async function open(browser, admin, anchor) {
   page.setDefaultTimeout(4000);
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.origin === origin && /^\/(admin.html|sentence-admin.html|app-access.js|sentence-admin.js|sentence-admin.css)$/.test(url.pathname)) {
+    if (url.origin === origin && /^\/(admin.html|sentence-admin.html|sentence-exam.js|app-access.js|sentence-admin.js|sentence-admin.css)$/.test(url.pathname)) {
       return route.fulfill({path:path.join(__dirname,'..',url.pathname)});
     }
     return route.fulfill({contentType:'application/javascript',body:''});
@@ -19,7 +19,7 @@ async function open(browser, admin, anchor) {
     window.writes = [];
     const profiles = [{id:'a',name:'학생 가'}, {id:'b',name:'학생 나'}];
     const attempts = Array.from({length:22},(_,i)=>({
-      id:String(i+1), student_id:i%2 ? 'b':'a', year:2026, number:i%2 ? 33:24,
+      id:String(i+1), exam_code:i===2 ? 'g1-06-practice':'csat', student_id:i%2 ? 'b':'a', year:2026, number:i%2 ? 33:24,
       created_at:new Date(Date.UTC(2026,0,1,21,0,0) - i*1000).toISOString(),
       choice:[2,4,null][i%3],correct_answer:2,
       reading_ms:49800, context_ms:i%2?120000:null, choice_ms:17000,
@@ -42,6 +42,7 @@ async function open(browser, admin, anchor) {
           select(fields){if(drill) window.reads.push(fields); return this;},
           order(){return this;}, is(){return this;},
           eq(key,value){where[key]=value;result=result.filter(row=>row[key]===value);delayed ||= key==='student_id' && value==='a';return this;},
+          like(key,value){result=result.filter(row=>row[key].startsWith(value.slice(0,-1)));return this;},
           range(first,last){result=result.slice(first,last+1);return this;},
           or(filter){const cursor=filter.match(/^created_at\.lt\.([^,]+)/)[1]; result=result.filter(row=>row.created_at<cursor);return this;},
           limit(n){result=result.slice(0,n);return this;},
@@ -158,6 +159,10 @@ async function open(browser, admin, anchor) {
     await first.getByText('학생 가',{exact:true}).waitFor();
     await toggle.click();
     assert.equal(await input.inputValue(),'학생 가의 미저장 초안');
+    await p.selectOption('#attemptExam','g1');
+    await p.waitForSelector('#attemptRows li');
+    assert.equal(await rows.count(),1);
+    assert.match(await rows.first().innerText(),/고1 학평[\s\S]*2026년 6월[\s\S]*표현 변형/);
     const linked=await open(browser,true,true);
     await linked.waitForSelector('#attemptRows li');
     console.log('Admin access, timing, pagination, handwriting, feedback save/edit/conflict, draft isolation and mobile widths passed.');

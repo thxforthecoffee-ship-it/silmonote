@@ -36,10 +36,8 @@ footer { margin-top:6px }
 .panel,dialog { background:white; border:1px solid var(--line); border-radius:20px; box-shadow:0 7px 24px #21396008 }
 .panel { overflow:hidden }
 .modes { display:flex; margin:0 32px; border-bottom:1px solid var(--line) }
-.modes button { display:flex; gap:8px; align-items:center; justify-content:center; width:50%; min-height:69px; margin-bottom:-1px; border-bottom:3px solid transparent; font-size:18px; color:var(--muted) }
-.modes button span { font-size:13px; padding:1px 9px; border-radius:20px; background:#edf1f7 }
+.modes button { display:flex; gap:8px; align-items:center; justify-content:center; width:25%; min-height:64px; margin-bottom:-1px; border-bottom:3px solid transparent; font-size:18px; color:var(--muted) }
 .modes [aria-pressed=true] { color:var(--blue); border-color:currentColor; font-weight:750 }
-.modes [aria-pressed=true] span { color:white; background:var(--blue) }
 #flow { display:flex; justify-content:center; align-items:center; margin:24px 32px 0; padding:16px 8px; background:#f2f6fe; list-style:none; border-radius:12px; font-size:15px }
 #flow li { display:flex; align-items:center; justify-content:center; gap:8px; position:relative }
 #flow li + li::before { content:''; width:8px; height:8px; border:solid #8299bd; border-width:1.5px 1.5px 0 0; transform:rotate(45deg); margin:0 14px 0 17px }
@@ -48,8 +46,6 @@ footer { margin-top:6px }
 .picker { padding:28px 32px 32px }
 .picker h2 { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px }
 .picker h2 span { font-size:13px; color:var(--muted); font-weight:500 }
-.year { display:grid; grid-template-columns:98px repeat(4,minmax(0,1fr)); align-items:center; gap:10px }
-.year + .year { margin-top:12px }
 .question { display:flex; flex-direction:column; min-height:60px; justify-content:center; align-items:center; color:#334963; border-radius:11px; border:1px solid #cfd9ea; font-size:15px; line-height:1.45; background:white }
 .question:hover:not([aria-pressed=true]),.option:hover { border-color:#94b2f5 }
 .question[aria-pressed=true],.option:has(input:checked) { border-color:var(--blue); box-shadow:inset 0 0 0 1px var(--blue); color:#194cbd; background:var(--soft) }
@@ -113,15 +109,12 @@ dialog::backdrop { background:#0d203966 }
   .illustration { width:95px }
   .modes { margin:0 16px }
   .modes button { font-size:16px; min-height:58px; gap:6px }
-  .modes button span { font-size:12px; padding:1px 7px }
   #flow { font-size:14px; margin:16px 14px 0; padding:12px 2px }
   #flow li { flex-direction:column; gap:1px; flex:1 }
   #flow b { display:none }
   #flow li + li::before { position:absolute; left:-5px; margin:0; width:6px; height:6px }
   .picker { padding:18px 15px }
   .picker h2 { font-size:16px; margin-bottom:12px }
-  .year { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px }
-  .year + .year { margin-top:15px }
   h3 { grid-column:1/-1; font-size:14px }
   .question { font-size:14px; min-height:53px; padding:5px 0; border-radius:8px }
   #start { font-size:16px; margin-top:20px; min-height:50px }
@@ -153,11 +146,9 @@ dialog::backdrop { background:#0d203966 }
   #result .actions button { flex:auto; padding:10px 8px }
 }
 @media(max-width:410px) {
-  .question span { max-width:3.6em }
   .illustration { width:74px }
   #flow { font-size:13px }
   .modes button { font-size:15px }
-  .modes button span { padding:1px 5px }
 }
 
 /* The written reflection has its own clock and is outside the exam limit. */
@@ -193,4 +184,55 @@ dialog::backdrop { background:#0d203966 }
   #flow li { text-align:center }
   #flow li span { margin:0 5px }
   .unlimited { font-size:12px; padding:4px 8px }
+}
+
+.session,#types { display:flex; align-items:center; gap:12px; margin:22px 32px 0 }
+.session label { flex:none; font-size:16px; font-weight:700 }
+#sitting { min-width:0; flex:1; height:46px; border:1px solid #cad5e6; border-radius:10px; padding:0 12px; color:var(--ink); background:#fff; font:inherit; font-weight:600 }
+#types { margin-top:16px; gap:6px; background:#f0f3f8; padding:4px; border-radius:11px }
+#types button { flex:1; padding:9px 2px; font-size:15px; border-radius:8px; color:var(--muted) }
+#types [aria-pressed=true] { background:white; color:var(--blue); box-shadow:0 1px 5px #1c365a1c }
+#questions { display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); gap:10px }
+#origin { font-weight:650; color:#47658c; font-size:13px }
+#adaptation { color:var(--muted); margin:13px 0 0; font-size:14px }
+#adaptation:not([hidden]) + #start { margin-top:18px }
+.paper-link { display:inline-block; font-size:14px; color:var(--blue); margin-top:14px; font-weight:650 }
+@media(max-width:720px) {
+  .session,#types { margin:15px 14px 0; gap:8px }
+  .session label { font-size:14px }
+  #types { gap:3px; margin-top:12px }
+  #types button { font-size:14px }
+  #sitting { padding:0 4px; font-size:16px }
+  #questions { gap:6px }
+  #adaptation { font-size:13px }
+}
+@media(max-width:410px) {
+  .session { display:grid; grid-template-columns:1fr; gap:6px }
+  #sitting { width:100%; padding:0 8px }
+  #questions span { font-size:13px }
+  .modes { margin:0 10px }
+  .modes button { font-size:14px; min-height:52px }
+}
+
+/* Each line has its own optional, left-to-right reading guide. */
+.sentence-body { min-width:0; flex:1 }
+.gloss-toggle,.gloss-list { position:relative; z-index:2 }
+.gloss-toggle { display:inline-flex; align-items:center; gap:9px; min-height:42px; padding:8px 14px; margin-top:12px; background:#eef4fe; color:#2454ac; border-radius:10px; font-size:14px; touch-action:manipulation }
+.gloss-toggle::after { content:''; width:6px; height:6px; border:solid currentColor; border-width:0 1.7px 1.7px 0; transform:rotate(45deg); margin:-3px 1px 0 0 }
+.gloss-toggle[aria-expanded=true]::after { transform:rotate(225deg); margin-top:4px }
+.gloss-list { list-style:none; padding:4px 16px; border:1px solid #dfe7f0; background:#f9fbfe; border-radius:12px; margin:10px 0 2px }
+.gloss-list li { display:grid; grid-template-columns:66px minmax(0,1fr); gap:3px 12px; align-items:start; padding:12px 0 }
+.gloss-list li+li { border-top:1px solid #dfe7f0 }
+.gloss-list b { grid-row:1/3; min-width:0; padding:3px 0; margin-top:1px; border-radius:6px; font-size:12px; font-weight:700; color:#475c75; background:#e6edf5; text-align:center }
+.gloss-list .part-S b { color:#184cb8; background:#e2ecff }
+.gloss-list .part-V b { color:#00654e; background:#d9f4eb }
+.gloss-list .part-M b { color:#794a08; background:#fff0cf }
+.gloss-original { font:18px/1.42 Georgia,"Times New Roman",serif; color:#344c6a; letter-spacing:0; word-break:normal }
+.gloss-meaning { font-size:16px; line-height:1.55; font-weight:600; color:#102748 }
+@media(max-width:720px) {
+  .gloss-list { padding:3px 10px }
+  .gloss-list li { grid-template-columns:55px minmax(0,1fr); gap:3px 9px }
+  .gloss-list b { font-size:12px }
+  .gloss-original { font-size:17px }
+  .gloss-meaning { font-size:15px }
 }

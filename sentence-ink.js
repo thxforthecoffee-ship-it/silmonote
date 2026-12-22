@@ -19,6 +19,10 @@ window.SentenceInk = (() => {
     const history = [];
     const fingers = document.createElement('input');
     let mode, stroke, pointerId, visible = false, referenceWidth, observer;
+    // A gloss can move the second sentence without changing either English line.
+    // Keep each ink point relative to the English block it was written on.
+    const anchors = target.querySelector('.gloss') ? [...target.querySelectorAll('.sentence-body > p')] : [];
+    let blocks = [];
     const hasOptions = !!target.querySelector('input[type=radio]');
 
     target.classList.add('ink-target');
@@ -81,6 +85,10 @@ window.SentenceInk = (() => {
     }
 
     // Store points in relative coordinates and replay vector strokes after rotation.
+    function positionY(point) {
+      const block = blocks[point.block];
+      return block ? (block.top + point.offset * block.height) * canvas.height : point.y * canvas.height;
+    }
     function segment(tool, a, b) {
       const scale = canvas.width / referenceWidth;
       ctx.globalCompositeOperation = tool === 'erase' ? 'destination-out' :
@@ -89,8 +97,8 @@ window.SentenceInk = (() => {
       ctx.lineCap = 'round';
       ctx.lineWidth = scale * (tool === 'erase' ? 24 : tool === 'mark' ? 15 : 1.2 + 2 * b.pressure);
       ctx.beginPath();
-      ctx.moveTo(a.x * canvas.width, a.y * canvas.height);
-      ctx.lineTo(b.x * canvas.width, b.y * canvas.height);
+      ctx.moveTo(a.x * canvas.width, positionY(a));
+      ctx.lineTo(b.x * canvas.width, positionY(b));
       ctx.stroke();
     }
 
@@ -120,7 +128,13 @@ window.SentenceInk = (() => {
       const ratio = Math.min(window.devicePixelRatio || 1, 2, 3072/Math.max(rect.width,rect.height),
         Math.sqrt(3000000 / (rect.width * rect.height)));
       const width = Math.round(rect.width * ratio), height = Math.round(rect.height * ratio);
-      if (canvas.width === width && canvas.height === height) return;
+      const next = anchors.map(el => {
+        const line = el.getBoundingClientRect();
+        return {top:(line.top - rect.top)/rect.height, height:line.height/rect.height};
+      });
+      const moved = next.some((b,i) => b.top !== blocks[i]?.top || b.height !== blocks[i]?.height);
+      blocks = next;
+      if (!moved && canvas.width === width && canvas.height === height) return;
       canvas.width = width;
       canvas.height = height;
       replay();
@@ -137,6 +151,12 @@ window.SentenceInk = (() => {
           y:(point.clientY - rect.top) / rect.height,
           pressure:point.pointerType === 'pen' ? point.pressure || 0.35 : 0.5
         };
+        if (blocks.length) {
+          let i = blocks.length-1;
+          while (i && p.y < blocks[i].top-0.012) i--;
+          p.block = i;
+          p.offset = (p.y - blocks[i].top) / blocks[i].height;
+        }
         const last = points[points.length - 1];
         if (last && p.x === last.x && p.y === last.y) continue;
         segment(stroke.tool, last || p, p);
@@ -204,7 +224,7 @@ window.SentenceInk = (() => {
       if (pad) target.style.removeProperty('aspect-ratio');
       tools.remove();
     }
-    return {destroy, hasInk: () => visible, toPNG};
+    return {destroy, resize, hasInk: () => visible, toPNG};
   }
   return {mount};
 })();
