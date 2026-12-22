@@ -1,4 +1,7 @@
 #accessStatus:empty { display:none }
+#adminContent section[aria-labelledby="studentHistoryTitle"] .btn-history { margin:3px 0; }
+#sentenceAttempts .preview-questions { margin-left:auto; padding:10px 4px; color:#2456a3; text-decoration:none; font-size:14px; }
+#sentenceAttempts .preview-questions:hover { text-decoration:underline; }
 #sentenceAttempts { color:#172f50; scroll-margin-top:16px; line-height:1.5; }
 #sentenceAttempts summary { font-size:18px; font-weight:700; cursor:pointer; }
 #sentenceAttempts summary::marker { color:#245bc6; }

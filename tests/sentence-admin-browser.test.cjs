@@ -74,7 +74,16 @@ async function open(browser, admin, anchor) {
     const p=await open(browser,true,false);
     await p.waitForSelector('#sentenceAttempts');
     assert.deepEqual(await p.evaluate(()=>window.reads),[]);
+    const records=p.getByRole('link',{name:'핵심 문장 훈련 · 학생별 기록'});
+    await records.click();
+    await p.waitForSelector('#attemptRows li:nth-child(20)');
+    assert.equal(new URL(p.url()).hash,'#sentenceAttempts');
+    const preview=p.getByRole('link',{name:/문제 미리보기/});
+    assert.match(await preview.getAttribute('href'),/^sentence-training\.html/);
+    assert.equal(await preview.getAttribute('target'),'_blank');
     await p.click('#sentenceAttempts summary');
+    await p.waitForFunction(()=>document.getElementById('attemptRows').childElementCount===0);
+    await records.click();
     await p.waitForSelector('#attemptRows li:nth-child(20)');
     const rows=p.locator('#attemptRows li');
     assert.equal(await rows.count(),20);

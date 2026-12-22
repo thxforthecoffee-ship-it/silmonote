@@ -289,6 +289,10 @@ window.SentenceAdmin = (() => {
       panel.open = true;
       panel.scrollIntoView({block:'start'});
     }
+    // The fragment may already be active when a teacher reopens a collapsed panel.
+    $('openAttempts').addEventListener('click', event => {
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) panel.open = true;
+    });
     window.addEventListener('hashchange', openLinkedPanel);
     if (panel.open) load({refresh:true});
     openLinkedPanel();
