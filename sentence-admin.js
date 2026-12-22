@@ -9,7 +9,10 @@ window.SentenceAdmin = (() => {
   const more = $('moreAttempts');
   const table = 'english_sentence_attempts';
   const pageSize = 20;
-  const fields = 'id,student_id,created_at,year,number,choice,correct_answer,reading_ms,context_ms,choice_ms,reason_ms,submitted_at';
+  const fields = 'id,student_id,created_at,year,number,choice,correct_answer,reading_ms,context_ms,choice_ms,reason_ms,submitted_at,feedback_at';
+  const feedbackFields = 'teacher_feedback,feedback_at,feedback_version';
+  // Unsaved text survives closing a row or changing students, only in this page.
+  const drafts = new Map();
   const types = {20:'주장', 22:'요지', 23:'주제', 24:'제목'};
   const stamp = new Intl.DateTimeFormat('sv-SE', {
     timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit',
@@ -51,20 +54,113 @@ window.SentenceAdmin = (() => {
     return result;
   }
 
+  function feedbackEditor(box, item, data, showState, isCurrent) {
+    const editor = node('div', null, 'attempt-feedback');
+    const title = node('label', '선생님 피드백');
+    const input = node('textarea');
+    input.id = title.htmlFor = 'feedback-' + item.id;
+    input.rows = 4;
+    input.maxLength = 2000;
+    input.placeholder = '학생이 찾은 근거와 선택지를 연결한 과정에 대해 피드백을 남겨 주세요.';
+    const help = node('small', '저장하면 이 풀이를 제출한 학생만 바로 확인할 수 있습니다.');
+    help.id = input.id + '-help';
+    input.setAttribute('aria-describedby', help.id);
+    const actions = node('div', null, 'feedback-actions');
+    const save = node('button', '', 'btn');
+    save.type = 'button';
+    const message = node('span', '', 'feedback-message');
+    message.setAttribute('role', 'status');
+    const latest = node('p', '', 'feedback-latest');
+    const draft = drafts.get(item.id);
+    let saved = data.teacher_feedback || '', version = data.feedback_version;
+    let busy = false, stale = false;
+    item.feedback_at = data.feedback_at;
+    input.value = draft?.text ?? saved;
+    const notify = (text, error = false) => {
+      message.textContent = text;
+      message.classList.toggle('feedback-error', error);
+    };
+    function sync() {
+      const text = input.value.trim();
+      if (text === saved) drafts.delete(item.id);
+      else drafts.set(item.id, {text:input.value, version:drafts.get(item.id)?.version ?? version});
+      input.readOnly = busy;
+      save.disabled = busy || stale || !text || text === saved || input.value.length > input.maxLength;
+      save.textContent = busy ? '저장 중…' : saved ? '수정 저장' : '피드백 저장';
+      showState();
+    }
+    input.oninput = () => {
+      if (!stale) notify(input.value.length + ' / 2,000자');
+      sync();
+    };
+    if (draft && draft.version !== version && draft.text.trim() !== saved) {
+      latest.textContent = '현재 학생에게 보이는 피드백\n' + saved;
+      notify('저장된 내용이 바뀌었습니다. 아래 초안과 비교한 뒤 저장해 주세요.', true);
+    } else if (draft && draft.text.trim() !== saved) {
+      notify('저장하지 않은 초안을 불러왔습니다.');
+    } else if (item.feedback_at) {
+      notify(stamp.format(new Date(item.feedback_at)) + ' 저장');
+    }
+    save.onclick = async () => {
+      if (save.disabled || !isCurrent()) return;
+      const text = input.value.trim();
+      busy = true;
+      sync();
+      notify('피드백을 저장하는 중입니다.');
+      try {
+        const access = await requireAdmin();
+        if (!isCurrent()) return;
+        const {data:updated, error} = await supabaseClient.from(table)
+          .update({teacher_feedback:text}).eq('id',item.id).eq('student_id',item.student_id)
+          .eq('feedback_version',version).select(feedbackFields).maybeSingle();
+        AppAccess.assertCurrent(access.version);
+        if (!isCurrent()) return;
+        if (error) throw error;
+        if (!updated) {
+          stale = true;
+          notify('저장되지 않았습니다. 접었다가 다시 열어 최신 피드백과 초안을 확인해 주세요.', true);
+          return;
+        }
+        if (updated.feedback_version !== version+1 || !updated.feedback_at || updated.teacher_feedback !== text) throw Error();
+        saved = input.value = updated.teacher_feedback;
+        version = updated.feedback_version;
+        item.feedback_at = updated.feedback_at;
+        latest.textContent = '';
+        notify('저장했습니다. 학생이 지금 확인할 수 있습니다.');
+      } catch {
+        if (isCurrent()) notify('저장을 확인하지 못했습니다. 입력한 내용은 유지됩니다. 다시 시도해 주세요.', true);
+      } finally {
+        busy = false;
+        if (isCurrent()) sync();
+      }
+    };
+    sync();
+    actions.append(message, save);
+    editor.append(title, help, latest, input, actions);
+    box.append(editor);
+  }
+
   function addReason(container, item, token) {
     if (!item.submitted_at) {
       container.append(node('span', '근거 미제출', 'attempt-pending'));
       return;
     }
+    const control = node('div', null, 'attempt-control');
+    const state = node('small', '', 'feedback-state');
+    const showState = () => {
+      state.textContent = drafts.has(item.id) ? '초안 있음' : item.feedback_at ? '피드백 완료' : '피드백 대기';
+      state.classList.toggle('feedback-done', !!item.feedback_at && !drafts.has(item.id));
+    };
+    showState();
     const toggle = node('button', '근거 보기', 'btn btn-view');
     toggle.type = 'button';
     const box = node('div', null, 'attempt-reason');
     box.id = 'reason-' + item.id;
     box.hidden = true;
-    box.setAttribute('role', 'status');
     toggle.setAttribute('aria-controls', box.id);
     toggle.setAttribute('aria-expanded', 'false');
-    container.append(toggle, box);
+    control.append(toggle, state);
+    container.append(control, box);
     let request = 0;
     toggle.onclick = async () => {
       const seq = ++request;
@@ -73,11 +169,13 @@ window.SentenceAdmin = (() => {
       toggle.textContent = box.hidden ? '근거 보기' : '접기';
       box.replaceChildren();
       if (box.hidden) return;
-      box.textContent = '학생의 풀이 근거를 불러오는 중입니다.';
+      const progress = node('span', '학생의 풀이 근거를 불러오는 중입니다.');
+      progress.setAttribute('role','status');
+      box.append(progress);
       try {
         const access = await requireAdmin();
         if (!active(token) || seq !== request) return;
-        const {data, error} = await supabaseClient.from(table).select('reason_text,reason_png')
+        const {data, error} = await supabaseClient.from(table).select('reason_text,reason_png,' + feedbackFields)
           .eq('id', item.id).eq('student_id', item.student_id).single();
         AppAccess.assertCurrent(access.version);
         if (!active(token) || seq !== request) return;
@@ -93,8 +191,12 @@ window.SentenceAdmin = (() => {
           box.append(img);
         }
         if (!data.reason_text && !data.reason_png) box.append(node('p', '작성한 내용이 없습니다.'));
+        feedbackEditor(box, item, data, showState, () => active(token) && seq === request && box.isConnected);
       } catch {
-        if (active(token) && seq === request) box.textContent = '근거를 불러오지 못했습니다. 접었다가 다시 열어 주세요.';
+        if (active(token) && seq === request) {
+          progress.textContent = '근거를 불러오지 못했습니다. 접었다가 다시 열어 주세요.';
+          box.replaceChildren(progress);
+        }
       }
     };
   }

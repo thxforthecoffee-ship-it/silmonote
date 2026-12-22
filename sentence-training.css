@@ -26,6 +26,10 @@ footer,.footnote { text-align:center; font-size:13px; color:var(--muted) }
 footer { margin-top:6px }
 #training:not([hidden]) ~ footer, #result:not([hidden]) ~ footer { margin-top:28px }
 .footnote { margin-top:20px }
+.feedback-link { display:block; width:fit-content; margin:14px auto 0; color:var(--blue); padding:10px 16px; border-radius:10px; font-size:15px; font-weight:700 }
+.feedback-link:hover { background:var(--soft) }
+.feedback-link:not([hidden]) + .footnote { margin-top:6px }
+.evidence + .feedback-link { margin:6px 0 0; font-size:14px; padding:9px 0 }
 .intro { display:flex; justify-content:space-between; align-items:center; margin:0 4px 20px; gap:16px }
 .intro p { color:var(--muted); margin-top:7px }
 .illustration { width:158px; flex:none }

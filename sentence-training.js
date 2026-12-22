@@ -65,8 +65,9 @@
       client = window.supabase.createClient('https://eseybtzpccvlddpsgwgb.supabase.co', 'sb_publishable_gDNXV1WrDkXMIA9KbOVGIw_r0wUHk-A');
       AppAccess.watch(client);
       access = await AppAccess.requireAccess(client);
+      $('feedbackHome').hidden = access.isAdmin;
       if (access.isAdmin) {
-        $('back').href = 'admin.html?v=2#sentenceAttempts';
+        $('back').href = 'admin.html?v=3#sentenceAttempts';
         $('back').textContent = '학생별 훈련 기록';
         $('privacy').textContent = '관리자 체험 모드입니다. 풀이와 근거는 학생 기록에 저장되지 않습니다.';
       }
@@ -408,7 +409,7 @@
   $('reasonText').oninput = updateReason;
   $('submitReason').onclick = submitReason;
 
-  function finish({answer, explanation}, {pick, timeout, elapsed}, evidence) {
+  function finish({answer, explanation}, {pick, timeout, elapsed, fields}, evidence) {
     const verdict = pick === null ? 'missed' : pick === answer ? 'correct' : 'wrong';
     lastResult(current, verdict);
     screen('result');
@@ -437,6 +438,11 @@
       own.append(img);
     }
     review.append(own);
+    if (!access.isAdmin) {
+      const link = node('a', '이 풀이의 선생님 피드백 확인 →', 'feedback-link');
+      link.href = 'sentence-feedback.html?attempt=' + encodeURIComponent(fields.p_id);
+      review.append(link);
+    }
     const reason = node('div', null, 'reason');
     reason.append(node('h2', '판단 근거'), node('p', explanation));
     review.append(reason);

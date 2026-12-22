@@ -18,17 +18,30 @@
 #attemptRows small, #attemptRows time { margin-top:5px; }
 #attemptRows dl { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; text-align:center; margin:0; background:#f4f7fc; border-radius:8px; padding:9px 3px; }
 #attemptRows dd { margin:3px 0 0; font-weight:650; font-size:13px; word-break:keep-all; }
-#attemptRows .btn, .attempt-pending { text-align:center; }
+#attemptRows .attempt-control, .attempt-pending { text-align:center; }
+#attemptRows .feedback-state { font-weight:600; color:#82510a; }
+#attemptRows .feedback-done { color:#0a694f; }
 #attemptRows .btn { background:#eef4ff; color:#1b4ead; border:1px solid #ccdbf4; min-height:40px; }
 #attemptRows .btn:hover { background:#dfeafe; }
 #moreAttempts { display:block; margin:18px auto 0; min-height:40px; }
 #attemptRows .attempt-reason { grid-column:1/-1; border:1px solid #dae4f0; border-radius:10px; padding:15px; }
 #attemptRows .attempt-reason p { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.7; margin:8px 0 0; }
 #attemptRows img { display:block; width:100%; max-width:800px; margin:10px auto 0; background:white; }
+#attemptRows .attempt-feedback { border-top:1px solid #dae4f0; padding-top:16px; margin-top:16px; }
+#attemptRows .attempt-feedback label { font-weight:700; color:#194eac; }
+#attemptRows .feedback-latest { padding:10px 14px; background:#eff5ff; border-radius:7px; }
+#attemptRows .feedback-latest:empty { display:none; }
+#attemptRows textarea { display:block; width:100%; margin:12px 0; min-height:96px; padding:12px; color:inherit; font:inherit; line-height:1.6; resize:vertical; border-radius:8px; border:1px solid #bccce0; }
+#attemptRows textarea:focus-visible { outline:2px solid #245bc6; outline-offset:1px; }
+#attemptRows .feedback-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+#attemptRows .feedback-message { color:#48627f; font-size:13px; }
+#attemptRows .feedback-error { color:#a82e21; }
+#attemptRows .attempt-feedback .btn { border:0; background:#245bc6; color:#fff; padding:8px 16px; margin-left:auto; }
+#attemptRows .attempt-feedback .btn:hover:not(:disabled) { background:#174aa8; }
 @media(max-width:940px) {
   #attemptRows li { grid-template-columns:minmax(145px,1fr) minmax(112px,1fr) minmax(106px,1fr) 90px; }
   #attemptRows dl { grid-column:1/-1; grid-row:2; }
-  #attemptRows .btn, .attempt-pending { grid-column:4; grid-row:1; }
+  #attemptRows .attempt-control, .attempt-pending { grid-column:4; grid-row:1; }
 }
 @media(max-width:590px) {
   #sentenceAttempts summary { font-size:16px; }
@@ -36,7 +49,9 @@
   #attemptStudent { flex:1; min-width:100px; font-size:16px; }
   #attemptRows li { grid-template-columns:minmax(0,1fr) auto; gap:10px 5px; }
   #attemptRows dl { grid-row:3; }
-  #attemptRows .btn, .attempt-pending { grid-column:2; grid-row:2; }
+  #attemptRows .attempt-control, .attempt-pending { grid-column:2; grid-row:2; }
+  #attemptRows textarea { font-size:16px; }
+  #attemptRows .attempt-feedback .btn { width:100%; }
   #attemptRows .attempt-result { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
   #attemptRows .attempt-result small { margin-top:0; }
   #attemptRows dd, #attemptRows dt { font-size:12px; }

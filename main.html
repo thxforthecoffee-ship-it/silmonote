@@ -25,7 +25,11 @@
     .card h2 { margin: 0 0 10px 0; font-size: 18px; color: #111; }
     .card p { margin: 0 0 20px 0; color: #6c757d; font-size: 13px; line-height: 1.5; }
     .card a { display: inline-block; color: #007bff; text-decoration: none; font-weight: bold; font-size: 14px; }
-    .training-link { grid-column: 1 / -1; display:flex; align-items:center; gap:16px; padding:20px 24px; text-decoration:none; color:#142d52; background:#fff; border:1px solid #dae5f7; border-radius:14px; }
+    .training-card { grid-column:1/-1; display:flex; align-items:center; gap:6px; background:white; border:1px solid #dae5f7; border-radius:14px }
+    .training-link { display:flex; flex:1; align-items:center; gap:16px; padding:20px 24px; text-decoration:none; color:#142d52; border-radius:14px; }
+    #trainingFeedback { padding:12px 16px; color:#194aab; font-size:14px; font-weight:700; text-align:center; text-decoration:none; background:#eef4ff; border-radius:10px; margin:0 20px 0 0; white-space:nowrap }
+    #trainingFeedback:hover { background:#e0ebff }
+    @media(max-width:760px) { .training-card { flex-direction:column; align-items:stretch; gap:0 } #trainingFeedback { margin:0 16px 16px } }
     .training-link:hover,.training-link:focus-visible { border-color:#245bc6; background:#f6faff; }
     .training-link svg { flex:none; color:#245bc6; padding:10px; border-radius:12px; background:#eaf2ff; }
     .training-link strong { font-size:18px; }
@@ -102,11 +106,14 @@
         <p>내 풀이 사고과정 ➔ 해설/강의 대조 ➔ 주요 오답 사유 체크 ➔ 행동 수정 수칙 및 구문 복기까지 완벽하게 정돈합니다.</p>
         <a href="note.html">심화 오답노트 작성하러 가기 ➔</a>
       </div>
-      <a class="training-link" href="sentence-training.html?v=2">
+      <div class="training-card">
+      <a class="training-link" href="sentence-training.html?v=3">
         <svg aria-hidden="true" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="14" r="8.5"/><path d="M10 2h4m-2 0v3m6.5 3 2-2M12 14l3-4"/></svg>
         <span><strong>핵심 문장 훈련</strong><small>수능 기출 문장이 사라지면 답을 고르세요. 핵심 두 문장 2분 · 빈칸추론 5분</small></span>
         <b aria-hidden="true">→</b>
       </a>
+      <a id="trainingFeedback" href="sentence-feedback.html">내 훈련 피드백</a>
+      </div>
     </div>
 
     <div class="recent-section">
@@ -329,6 +336,11 @@
       try {
         const { user, isAdmin } = await AppAccess.requireAccess(supabaseClient);
         document.getElementById('adminLink').hidden = !isAdmin;
+        if (isAdmin) {
+          const link = document.getElementById('trainingFeedback');
+          link.href = 'admin.html?v=3#sentenceAttempts';
+          link.textContent = '학생별 훈련 기록';
+        }
         historyUserId = user.id;
         document.getElementById('user-name-display').textContent = typeof user.email==='string' && user.email.includes('@') ? user.email.split('@')[0] : String(user.id).slice(0,8);
         document.getElementById('historySearch').disabled = false;

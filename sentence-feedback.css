@@ -1,0 +1,43 @@
+.intro { margin-bottom:24px }
+#refresh,#all { display:inline-flex; gap:7px; align-items:center; font-size:14px; white-space:nowrap; color:#315785; font-weight:650; padding:10px 14px; border-radius:10px; border:1px solid var(--line); background:white }
+#all { color:var(--blue) }
+#refresh:hover,#all:hover { background:var(--soft) }
+#filters { margin:0; gap:22px }
+#filters a { display:flex; align-items:center; min-height:48px; color:var(--muted); border-bottom:3px solid transparent; margin-bottom:-1px; font-weight:650; padding:0 4px }
+#filters [aria-current] { color:var(--blue); border-color:var(--blue) }
+#status { margin:15px 0; font-size:14px }
+#status.empty { background:white; border-radius:14px; border:1px solid var(--line); padding:32px 15px; text-align:center }
+#status.error { color:#9f351d }
+#entries { display:grid; gap:18px }
+article { padding:24px 26px }
+article h2 { line-height:1.4; font-size:20px; display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:6px }
+article h2 b { border-radius:7px; font-size:13px; padding:3px 9px }
+article .correct { background:#ddf7ed }
+article .wrong { background:#fff1eb }
+article .missed { background:#fff6dc }
+.meta, time { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums }
+.comment { border-radius:12px; background:#eff5ff; color:#142f5a; margin:18px 0 8px; padding:17px 20px }
+.comment .row { flex-wrap:wrap; justify-content:space-between; gap:4px }
+.comment h3 { color:#1c51bf }
+.comment p, .writing { margin-top:8px; line-height:1.75; white-space:pre-wrap; overflow-wrap:anywhere }
+.waiting { background:#f3f5f8; color:#455c75; margin-top:16px; border-radius:10px; padding:15px }
+details { margin-top:10px }
+summary { color:#274a74; padding:10px 0 4px; font-weight:650; cursor:pointer }
+.proof { border-top:1px solid var(--line); margin-top:10px; padding-top:10px }
+.proof img { width:100%; height:auto; display:block; border:1px solid var(--line); margin-top:14px; border-radius:8px }
+.proof .picked { display:flex; gap:12px; font-size:15px; color:#445c7a; margin:5px 0; word-break:normal }
+.picked b { flex:none }
+#more { margin:22px auto; display:block }
+@media(max-width:640px) {
+  .intro { display:grid; grid-template-columns:1fr auto; align-items:start; gap:9px; margin:0 0 12px }
+  .intro>div { display:contents }
+  .intro p { grid-row:2; grid-column:1/-1; margin:0 }
+  .intro h1 { align-self:center; font-size:24px }
+  #refresh { padding:10px; font-size:13px }
+  #filters { gap:15px; font-size:15px }
+  article { padding:18px 16px }
+  article h2 { font-size:17px; gap:7px }
+  .meta, time { font-size:12px }
+  .comment { padding:14px; margin-top:14px }
+  .comment p,.writing { font-size:15px }
+}
