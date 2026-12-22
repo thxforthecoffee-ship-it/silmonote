@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <title>핵심 문장 훈련 · 실모기록</title>
+  <link rel="stylesheet" href="sentence-training.css?v=1">
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a class="brand" href="main.html">실모기록</a>
+      <span class="subject">수능 영어</span>
+      <a id="back" href="main.html">대시보드</a>
+      <button id="exit" type="button" hidden>훈련 종료</button>
+    </div>
+  </header>
+  <main>
+    <p id="status" role="status">훈련 문항을 불러오고 있어요.</p>
+    <button hidden id="reload" class="secondary" type="button">다시 시도</button>
+    <section id="setup" hidden>
+      <div class="intro">
+        <div>
+          <h1>핵심 문장 훈련</h1>
+          <p>문장이 사라지면 기억한 근거로 정답을 고르세요.</p>
+        </div>
+        <svg class="illustration" viewBox="0 0 184 116" aria-hidden="true">
+          <ellipse cx="93" cy="101" rx="78" ry="7" fill="#dee8f9"/>
+          <g transform="rotate(-12 65 62)">
+            <rect x="29" y="17" width="75" height="79" rx="8" fill="#b2c9f8"/>
+            <rect x="37" y="12" width="76" height="83" rx="8" fill="#fff" stroke="#8baaf0" stroke-width="2"/>
+            <path d="M50 29h26" stroke="#2359d2" stroke-width="5" stroke-linecap="round"/>
+            <path d="M50 43h48M50 53h37M50 70h47M50 80h27" stroke="#acbee0" stroke-width="4" stroke-linecap="round"/>
+            <path d="M49 48h37M49 75h28" stroke="#58d8b4" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <g transform="rotate(12 127 65)">
+            <path d="M129 33v-9m-6 0h12m16 15 5-6" stroke="#214585" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="129" cy="66" r="36" fill="#285bd9"/>
+            <circle cx="129" cy="66" r="29" fill="white"/>
+            <path d="M129 43a23 23 0 0 1 23 23h-23Z" fill="#96edd5"/>
+            <path d="M129 46v20l13 9" fill="none" stroke="#214585" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="129" cy="66" r="4" fill="#214585"/>
+          </g>
+        </svg>
+      </div>
+      <div class="panel">
+        <div class="modes" role="group" aria-label="훈련 유형">
+          <button data-mode="main" aria-pressed="true" type="button">핵심 두 문장 <span>2분</span></button>
+          <button data-mode="blank" aria-pressed="false" type="button">빈칸추론 <span>5분</span></button>
+        </div>
+        <ol id="flow" aria-label="단계별 제한 시간"></ol>
+        <div class="picker">
+          <h2>문항 선택 <span>수능 영어 · 홀수형</span></h2>
+          <div id="questions" role="group" aria-label="학년도별 기출문항"></div>
+          <button type="button" class="primary" id="start">훈련 시작</button>
+        </div>
+      </div>
+      <p class="footnote" id="privacy">최근 결과는 이 브라우저에만 저장됩니다.</p>
+    </section>
+    <section hidden id="training">
+      <div class="timer-head">
+        <div class="row">
+          <div><p class="label" id="source"></p><h1 tabindex="-1" id="stage"></h1></div>
+          <span role="timer" aria-label="남은 시간" id="clock"></span>
+        </div>
+        <div id="track"><div></div></div>
+      </div>
+      <div class="panel" id="work"></div>
+      <div class="row actions">
+        <span id="tip"></span>
+        <button id="advance" type="button" class="primary"></button>
+      </div>
+    </section>
+    <section id="result" hidden>
+      <p class="label" id="resultSource"></p>
+      <h1 tabindex="-1" id="verdict"></h1>
+      <div id="review" class="panel"></div>
+      <div class="row actions">
+        <button type="button" class="secondary" id="list">문항 목록</button>
+        <button type="button" class="secondary" id="retry">다시 풀기</button>
+        <button type="button" class="primary" id="next">다음 문항 →</button>
+      </div>
+    </section>
+    <footer>문항 출처 · 한국교육과정평가원 대학수학능력시험 영어 영역</footer>
+    <p class="sr" role="status" id="alert"></p>
+  </main>
+  <dialog id="confirmExit" aria-labelledby="exitTitle">
+    <h2 id="exitTitle">훈련을 종료할까요?</h2>
+    <p>진행 중인 문항은 기록되지 않습니다.<br>선택하는 동안에도 시간은 계속 흘러갑니다.</p>
+    <form method="dialog" class="actions row">
+      <button value="resume" class="secondary" autofocus>계속 풀기</button>
+      <button value="exit" class="primary">종료하기</button>
+    </form>
+  </dialog>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="app-access.js"></script>
+  <script src="sentence-training.js?v=1"></script>
+</body>
+</html>

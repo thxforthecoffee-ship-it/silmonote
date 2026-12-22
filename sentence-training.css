@@ -1,0 +1,157 @@
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+:root { --ink:#162b4a; --blue:#2155ca; --soft:#ebf2ff; --muted:#586b85; --line:#dce4ef; --paper:#f4f7fc }
+body { margin:0; color:var(--ink); background:var(--paper); font:16px/1.55 Pretendard,system-ui,"Malgun Gothic",sans-serif; word-break:keep-all; overflow-wrap:anywhere; letter-spacing:-.025em }
+h1,h2,h3,p,ol,fieldset,legend { margin:0; padding:0; border:0 }
+h1 { font-size:clamp(26px,4vw,34px); line-height:1.35; letter-spacing:-.05em }
+h2 { font-size:18px }
+h3 { font-size:15px }
+a { text-decoration:none; color:inherit }
+button { border:0; background:none; color:inherit; font:inherit; font-weight:650; letter-spacing:inherit; padding:0; cursor:pointer }
+button:disabled { opacity:.5; cursor:default }
+button:not(:disabled):hover { filter:brightness(.93) }
+:focus-visible, .option:has(input:focus-visible) { outline:3px solid #4777f3; outline-offset:3px }
+h1:focus { outline:none }
+.sr, .option input { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+header { background:white; border-bottom:1px solid var(--line) }
+.bar, .row { display:flex; align-items:center; gap:12px }
+.bar { max-width:1000px; padding:0 22px; height:70px; margin:auto }
+.brand { font-size:23px; font-weight:850; letter-spacing:-.06em }
+.subject { border-left:1px solid var(--line); padding-left:13px; font-size:14px; color:var(--muted) }
+#back, #exit { margin-left:auto; color:var(--muted); padding:10px 0 10px 14px; font-size:14px; font-weight:600 }
+#back:hover, #exit:hover { color:var(--blue) }
+main { margin:32px auto; max-width:848px; padding:0 24px 26px }
+#status { margin:24px 0; color:var(--muted) }
+footer,.footnote { text-align:center; font-size:13px; color:var(--muted) }
+footer { margin-top:6px }
+#training:not([hidden]) ~ footer, #result:not([hidden]) ~ footer { margin-top:28px }
+.footnote { margin-top:20px }
+.intro { display:flex; justify-content:space-between; align-items:center; margin:0 4px 20px; gap:16px }
+.intro p { color:var(--muted); margin-top:7px }
+.illustration { width:158px; flex:none }
+.panel,dialog { background:white; border:1px solid var(--line); border-radius:20px; box-shadow:0 7px 24px #21396008 }
+.panel { overflow:hidden }
+.modes { display:flex; margin:0 32px; border-bottom:1px solid var(--line) }
+.modes button { display:flex; gap:8px; align-items:center; justify-content:center; width:50%; min-height:69px; margin-bottom:-1px; border-bottom:3px solid transparent; font-size:18px; color:var(--muted) }
+.modes button span { font-size:13px; padding:1px 9px; border-radius:20px; background:#edf1f7 }
+.modes [aria-pressed=true] { color:var(--blue); border-color:currentColor; font-weight:750 }
+.modes [aria-pressed=true] span { color:white; background:var(--blue) }
+#flow { display:flex; justify-content:center; align-items:center; margin:24px 32px 0; padding:16px 8px; background:#f2f6fe; list-style:none; border-radius:12px; font-size:15px }
+#flow li { display:flex; align-items:center; justify-content:center; gap:8px; position:relative }
+#flow li + li::before { content:''; width:8px; height:8px; border:solid #8299bd; border-width:1.5px 1.5px 0 0; transform:rotate(45deg); margin:0 14px 0 17px }
+#flow b { border-radius:50%; background:#dee9ff; font-size:13px; width:24px; line-height:24px; color:var(--blue); text-align:center }
+#flow strong { color:var(--blue) }
+.picker { padding:28px 32px 32px }
+.picker h2 { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px }
+.picker h2 span { font-size:13px; color:var(--muted); font-weight:500 }
+.year { display:grid; grid-template-columns:98px repeat(4,minmax(0,1fr)); align-items:center; gap:10px }
+.year + .year { margin-top:12px }
+.question { display:flex; flex-direction:column; min-height:60px; justify-content:center; align-items:center; color:#334963; border-radius:11px; border:1px solid #cfd9ea; font-size:15px; line-height:1.45; background:white }
+.question:hover:not([aria-pressed=true]),.option:hover { border-color:#94b2f5 }
+.question[aria-pressed=true],.option:has(input:checked) { border-color:var(--blue); box-shadow:inset 0 0 0 1px var(--blue); color:#194cbd; background:var(--soft) }
+.question small { font-size:12px }
+.primary,.secondary { min-height:50px; padding:10px 22px; border-radius:11px; font-size:16px; font-weight:700 }
+.primary { background:var(--blue); color:white }
+.secondary { background:white; border:1px solid #cad5e5 }
+#start { width:100%; margin-top:28px; min-height:56px; font-size:17px }
+.timer-head { background:var(--paper); position:sticky; top:0; z-index:2; padding:12px 0 20px }
+.label { color:var(--muted); font-size:14px; font-weight:600; margin-bottom:6px }
+#stage { font-size:26px }
+#stage span { color:var(--blue); font-size:17px; margin-right:10px; vertical-align:3px; letter-spacing:0 }
+#clock { font:700 40px/1.15 system-ui,sans-serif; margin-left:auto; font-variant-numeric:tabular-nums; letter-spacing:-.04em; color:var(--blue) }
+#track { margin-top:18px; height:6px; background:#dae3f2; border-radius:3px; overflow:hidden }
+#track div { background:var(--blue); height:100%; transform-origin:left center }
+.urgent #clock { color:#ba371f }
+.urgent #track div { background:#c5432c }
+#work,#review { padding:30px 34px }
+.sentence { display:flex; align-items:flex-start; gap:18px; padding:8px 0 }
+.sentence + .sentence { margin-top:22px; padding-top:28px; border-top:1px solid var(--line) }
+.sentence p { font:clamp(21px,2.7vw,25px)/1.65 Georgia,"Times New Roman",serif; word-break:normal; color:#172c48; letter-spacing:0 }
+.num { display:inline-block; flex:none; white-space:nowrap; color:var(--blue); background:var(--soft); padding:4px 8px; margin-top:5px; border-radius:8px; font:700 14px/1.45 system-ui,sans-serif }
+.gap { display:inline-block; width:5.6em; height:.95em; border-bottom:2px solid var(--blue); background:#edf4ff }
+.with-gap .num { color:white; background:var(--blue) }
+.actions { justify-content:flex-end; margin-top:20px; flex-wrap:wrap }
+#tip { color:var(--muted); font-size:14px; flex:1 1 220px }
+#advance { min-width:165px }
+fieldset { min-width:0 }
+legend { font-size:19px; font-weight:700; margin-bottom:18px }
+.option { display:flex; gap:14px; align-items:center; cursor:pointer; border:1px solid #d5deec; padding:12px 15px; min-height:56px; border-radius:11px; font-size:17px; position:relative }
+.option + .option { margin-top:10px }
+.option b { flex:none; border:1px solid #b4c3da; font:600 14px/24px system-ui,sans-serif; width:26px; border-radius:50%; color:#475c79; text-align:center }
+.option span:lang(en) { font:19px/1.4 Georgia,"Times New Roman",serif; word-break:normal; letter-spacing:0 }
+.option:has(input:checked) b { border-color:var(--blue); background:var(--blue); color:white }
+#verdict { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px }
+#verdict small { font-size:15px; letter-spacing:0; color:var(--muted); font-weight:500 }
+.correct { color:#047056 }
+.wrong { color:#b63322 }
+.missed { color:#835114 }
+.answer { display:flex; gap:14px; align-items:baseline; border-radius:10px; padding:12px 15px; background:#eef9f5; font-size:17px; font-weight:550; word-break:normal; letter-spacing:0 }
+.answer b { font-size:14px; flex:none }
+.answer:not(.correct) { background:#fff1ed; margin-bottom:8px }
+.reason { padding-top:22px }
+.reason p { line-height:1.75; margin-top:6px }
+.recap { border-top:1px solid var(--line); margin-top:22px; padding-top:18px }
+.recap h2 { font-size:15px; color:var(--muted) }
+.recap .sentence { margin:8px 0 0; border:0; padding:0; gap:10px }
+.recap .sentence p { font-size:19px; line-height:1.55 }
+.recap .num { margin-top:1px; font-size:12px }
+mark { color:#005f4b; background:#ccf6e9; padding:1px 3px; font-weight:bold }
+#list { margin-right:auto }
+dialog { width:min(410px,92vw); padding:26px; color:var(--ink) }
+dialog p { color:var(--muted); margin-top:10px }
+dialog::backdrop { background:#0d203966 }
+@media(max-width:720px) {
+  .bar { height:57px; padding:0 17px }
+  .brand { font-size:20px }
+  main { margin:20px auto; padding:0 16px 26px }
+  .intro { margin:0 0 16px; gap:0 }
+  .intro p { font-size:14px; margin-top:4px }
+  .illustration { width:95px }
+  .modes { margin:0 16px }
+  .modes button { font-size:16px; min-height:58px; gap:6px }
+  .modes button span { font-size:12px; padding:1px 7px }
+  #flow { font-size:14px; margin:16px 14px 0; padding:12px 2px }
+  #flow li { flex-direction:column; gap:1px; flex:1 }
+  #flow b { display:none }
+  #flow li + li::before { position:absolute; left:-5px; margin:0; width:6px; height:6px }
+  .picker { padding:18px 15px }
+  .picker h2 { font-size:16px; margin-bottom:12px }
+  .year { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px }
+  .year + .year { margin-top:15px }
+  h3 { grid-column:1/-1; font-size:14px }
+  .question { font-size:14px; min-height:53px; padding:5px 0; border-radius:8px }
+  #start { font-size:16px; margin-top:20px; min-height:50px }
+  .timer-head { padding:8px 0 13px }
+  #track { margin-top:12px }
+  #stage { font-size:21px }
+  #stage span { font-size:14px; vertical-align:2px; margin-right:7px }
+  #clock { font-size:33px }
+  .label,footer,.footnote { font-size:12px }
+  #work,#review { padding:18px 16px }
+  .panel { border-radius:15px }
+  .sentence { display:block; padding:0 }
+  .sentence p { font-size:21px; line-height:1.52 }
+  .sentence + .sentence { padding-top:17px; margin-top:17px }
+  .num { margin:0 0 6px; font-size:12px; padding:2px 7px }
+  .recap .num { display:none }
+  .recap .sentence p { font-size:18px }
+  .actions { margin-top:14px; gap:8px }
+  #tip { text-align:center; font-size:13px; flex-basis:100% }
+  #advance { width:100% }
+  .primary,.secondary { padding:10px 14px; font-size:15px }
+  legend { font-size:16px; margin-bottom:14px }
+  .option { padding:11px 10px; gap:10px; font-size:15px; min-height:49px }
+  .option + .option { margin-top:8px }
+  .option span:lang(en) { font-size:17px }
+  .option b { font-size:13px; width:23px; line-height:21px }
+  #verdict small { font-size:13px }
+  .answer { font-size:15px; gap:9px; padding:10px 12px }
+  #result .actions button { flex:auto; padding:10px 8px }
+}
+@media(max-width:410px) {
+  .question span { max-width:3.6em }
+  .illustration { width:74px }
+  #flow { font-size:13px }
+  .modes button { font-size:15px }
+  .modes button span { padding:1px 5px }
+}
