@@ -23,6 +23,7 @@ async function open(browser, approved) {
         [['S','Second','두 번째 문장은'],['V',number+'.','여기까지입니다.']]
       ],
       context: number === 33 ? ['Before gap.', 'Missing ____ here.', 'After gap.'] : [],
+      clue_sentences: number === 33 ? {positions:[4,5,6],extra:[[3,'A crucial clue.']]} : null,
       choices: [1, 2, 3, 4, 5].map(i => `Option ${i}`)
     }));
     for (const exam_code of ['g1-03-practice','g1-06-practice','g2-06-practice','g3-09-practice','g3-06-practice']) {
@@ -39,7 +40,15 @@ async function open(browser, approved) {
         if (name === 'is_admin') return { data: false };
         if (name !== 'record_sentence_item') throw new Error('Unexpected RPC: ' + name);
         window.attempts.push(structuredClone(params));
-        return { data: params.p_reason_ms == null ? { locked: true } : { answer: 2, explanation: 'Test explanation.' } };
+        if (params.p_reason_ms == null) return { data: { locked: true } };
+        const review = params.p_number === 33 ? {
+          passage:[1,2,'A crucial clue.','Before gap.','Missing ____ here.','After gap.'],
+          keywords:[['gap','빈칸'],['crucial clue','결정적 단서']], focus:[3,4]
+        } : params.p_exam_code === 'csat' ? {
+          passage:['Introduction.',1,'Evidence.',2,'Conclusion.'],
+          keywords:[['Opening','처음'],['evidence','근거'],['Second','두 번째']]
+        } : undefined;
+        return { data: { answer: 2, explanation: 'Test explanation.', review } };
       },
       from(table) {
         if (table === 'english_sentence_items') sessionStorage.setItem('requested', 'yes');
@@ -47,7 +56,7 @@ async function open(browser, approved) {
         let rows = items;
         return {
           select(fields) {
-            if (table === 'english_sentence_items' && /\*|answer|explanation/.test(fields)) {
+            if (table === 'english_sentence_items' && /\*|answer|explanation|review_data/.test(fields)) {
               throw new Error('Answer fields requested before submission');
             }
             return this;
@@ -91,6 +100,7 @@ async function open(browser, approved) {
     const grade = async (pattern, number, choice, times, handwritten = false) => {
       await p.waitForSelector('#reasoning');
       assert.ok(await p.isHidden('#result'));
+      assert.equal(await p.locator('.full-review,.keyword').count(),0);
       assert.doesNotMatch(await p.textContent('body'), /Test explanation/);
       const calls = await p.evaluate(() => window.attempts);
       const lock = calls.at(-1);
@@ -121,6 +131,7 @@ async function open(browser, approved) {
     const checkChoices = async () => {
       assert.equal(await p.locator('#work input[type=radio]').count(), 5);
       assert.equal(await p.locator('.gloss').count(), 0);
+      assert.equal(await p.locator('.context-group,.full-review').count(),0);
       assert.doesNotMatch(await work(), /Opening|Second|Before gap|Missing|After gap|Test explanation/);
     };
     await p.click('#start');
@@ -164,6 +175,13 @@ async function open(browser, approved) {
     assert.ok(await p.isVisible('#training'));
     await p.clock.runFor(1000);
     await grade(/정답/, 24, 2, [60000, null, 60000]);
+    assert.equal(await p.textContent('.passage'),'Introduction. Opening 24. Evidence. Second 24. Conclusion.');
+    assert.deepEqual(await p.locator('.focus-sentence').allTextContents(), ['Opening 24.','Second 24.']);
+    assert.equal(await p.locator('.keyword:enabled').count(),3);
+    await p.locator('.keyword').nth(1).click();
+    assert.equal(await p.textContent('.located'),'Evidence');
+    await p.locator('.keyword').nth(1).click();
+    assert.equal(await p.locator('.located').count(),0);
 
     await p.click('#retry');
     await p.waitForSelector('#work');
@@ -183,12 +201,16 @@ async function open(browser, approved) {
     await p.clock.runFor(1000);
     await p.clock.fastForward(119000);
     assert.match(await work(), /Before gap\.[\s\S]*Missing[\s\S]*After gap\./);
+    assert.match(await work(),/추론 단서[\s\S]*A crucial clue/);
     assert.equal(await p.locator('.gloss').count(), 0);
     assert.doesNotMatch(await work(), /Opening|Second|Option/);
     await p.clock.runFor(1000);
     await checkChoices();
     await p.clock.fastForward(60000);
     await grade(/미응답/, 33, null, [120000, 120000, 60000]);
+    assert.deepEqual(await p.locator('.focus-sentence').allTextContents(), ['A crucial clue.','Before gap.']);
+    assert.equal(await p.textContent('.filled-answer'),'Option 2');
+    assert.equal(await p.locator('.keyword:enabled').count(),2);
 
     await p.click('#retry');
     await p.clock.fastForward(14000);

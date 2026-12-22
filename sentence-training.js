@@ -18,7 +18,7 @@
   const plans = {
     main:[{title:'핵심 두 문장', field:'reading', seconds:60}, choose],
     blank:[{title:'첫 두 문장', field:'reading', seconds:120},
-           {title:'빈칸 앞뒤 문맥', field:'context', seconds:120}, choose]
+           {title:'빈칸 문맥과 추론 단서', field:'context', seconds:120}, choose]
   };
   plans.claim = plans.main;
   const exam = window.SentenceExam;
@@ -95,7 +95,18 @@
         sessions[category] = $('sitting').value;
         renderMenu(mode);
       };
-      selectCategory(menu.some(q => exam.category(q)==='csat') ? 'csat' : exam.category(menu[0]));
+      const params = new URLSearchParams(location.search);
+      const requested = menu.find(q => exam.code(q) === params.get('exam') &&
+        q.year === Number(params.get('year')) && q.number === Number(params.get('number')));
+      if (requested) {
+        const key = exam.key(requested);
+        sessions[exam.category(requested)] = key;
+        selected[key + ':' + questionMode(requested)] = requested;
+        selectCategory(exam.category(requested));
+        renderMenu(questionMode(requested));
+      } else {
+        selectCategory(menu.some(q => exam.category(q)==='csat') ? 'csat' : exam.category(menu[0]));
+      }
       screen('setup');
     } catch {
       showError('훈련 문항을 불러오지 못했습니다. 로그인과 네트워크 연결을 확인해 주세요.');
@@ -143,7 +154,7 @@
     const steps = [...plans[mode], {title:'근거 작성'}];
     $('flow').replaceChildren(...steps.map((step, i) => {
       const item = node('li');
-      item.append(node('b',i+1),node('span',step.field === 'context' ? '빈칸 문맥' : step.title),node('strong',step.seconds ? step.seconds/60 + '분' : '제한 없음'));
+      item.append(node('b',i+1),node('span',step.field === 'context' ? '문맥과 단서' : step.title),node('strong',step.seconds ? step.seconds/60 + '분' : '제한 없음'));
       return item;
     }));
     $('questions').style.setProperty('--columns',list.length);
@@ -185,7 +196,7 @@
     $('setup').inert = $('result').inert = true;
     try {
       const {data, error} = await client.from(table)
-        .select('exam_code,year,number,reading,context,choices,paper_url,chunks')
+        .select('exam_code,year,number,reading,context,choices,paper_url,chunks,clue_sentences')
         .eq('exam_code',exam.code(q))
         .eq('year', q.year).eq('number', q.number).single();
       AppAccess.assertCurrent(access.version);
@@ -256,7 +267,7 @@
     return host;
   }
 
-  function renderSentences(parent, sentences, answer = null) {
+  function renderSentences(parent, sentences, answer = null, positions = []) {
     sentences.forEach((sentence, i) => {
       const row = node('div', null, 'sentence');
       const line = node('p');
@@ -277,9 +288,26 @@
         const help = readingHelp(sentence,i);
         if (help) body.append(help);
       }
-      row.append(node('span', String(i+1).padStart(2,'0'), 'num'), body);
+      row.append(node('span', String(positions[i] ?? i+1).padStart(2,'0'), 'num'), body);
       parent.append(row);
     });
+  }
+
+  function renderContext() {
+    const {positions = [], extra = []} = current.clue_sentences || {};
+    const work = $('work');
+    const groups = [{label:'빈칸과 앞뒤 문장', sentences:current.context, positions}];
+    if (extra.length) {
+      groups.push({label:'추론 단서', sentences:extra.map(t => t[1]), positions:extra.map(t => t[0])});
+      // If the opening already contained the blank, surface new evidence first.
+      if (current.reading.some(s => s.includes('____'))) groups.reverse();
+    }
+    for (const group of groups) {
+      const section = node('div',null,'context-group');
+      if (groups.length > 1) section.append(node('h2',group.label));
+      renderSentences(section,group.sentences,null,group.positions);
+      work.append(section);
+    }
   }
 
   function renderOptions() {
@@ -314,12 +342,12 @@
     $('work').replaceChildren();
     $('advance').disabled = !step.field;
     if (step.field) {
-      renderSentences($('work'), current[step.field]);
-      const overlap = step.field === 'context' && current.context[0].includes('____');
-      $('tip').textContent = overlap
-        ? '첫 문장에 빈칸이 있어 같은 두 문장을 다시 보여 드립니다.'
+      if (step.field === 'context') renderContext();
+      else renderSentences($('work'),current.reading);
+      $('tip').textContent = step.field === 'context' && current.clue_sentences
+        ? '번호는 원문에서의 문장 순서입니다. 다음 단계에서는 선택지만 보입니다.'
         : '다음 단계로 넘어가면 문장과 필기가 사라집니다.';
-      $('advance').textContent = plan[index+1].field ? '빈칸 문맥 보기 →' : '선택지 보기 →';
+      $('advance').textContent = plan[index+1].field ? '문맥과 단서 보기 →' : '선택지 보기 →';
     } else {
       renderOptions();
       $('tip').textContent = '선택 모드에서 답을 고르세요. 시간이 끝나면 답이 확정됩니다.';
@@ -495,7 +523,88 @@
   $('reasonText').oninput = updateReason;
   $('submitReason').onclick = submitReason;
 
-  function finish({answer, explanation}, {pick, timeout, elapsed, fields}, evidence) {
+  // Only a graded response carries this material. Insert text nodes exclusively.
+  function fullReview(data, answer) {
+    if (!data) return null;
+    const {passage, keywords, focus} = data;
+    if (!Array.isArray(passage) || ![1,2].every(n => passage.filter(s => s === n).length === 1) ||
+        !passage.every(s => s === 1 || s === 2 || (typeof s === 'string' && s.trim())) ||
+        !Array.isArray(keywords) || keywords.length < 2 || keywords.length > 3 ||
+        !keywords.every(pair => Array.isArray(pair) && pair.length === 2 &&
+          pair.every(t => typeof t === 'string' && t.trim()))) return null;
+
+    const sentences = passage.map(s => typeof s === 'number' ? current.reading[s-1] : s);
+    const positions = focus || [passage.indexOf(1)+1,passage.indexOf(2)+1];
+    if (!Array.isArray(positions) || positions.length !== 2 || new Set(positions).size !== 2 ||
+        !positions.every(i => Number.isInteger(i) && i >= 1 && i <= sentences.length)) return null;
+
+    const block = node('div',null,'full-review');
+    const top = node('div',null,'review-title');
+    top.append(node('h2','핵심 키워드'),node('small','누르면 지문에서 찾을 수 있어요.'));
+    const cards = node('div',null,'keyword-cards');
+    const heading = node('div',null,'review-title');
+    const title = node('h2','전체 지문');
+    title.append(node('small',exam.practice(current) ? '학습용 변형' : '수능 원문'));
+    const order = [...positions].sort((a,b) => a-b);
+    heading.append(title,node('span','핵심 문장 ' + order.join('·') + '번 / 총 ' + sentences.length + '문장','focus-key'));
+    const text = node('p',null,'passage');
+    text.lang = 'en';
+    const matches = keywords.map(() => []);
+    const phrases = keywords.map(([phrase]) => phrase.toLowerCase());
+    const pattern = new RegExp(phrases.map(phrase =>
+      phrase.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gi');
+    function annotate(parent, value) {
+      let offset = 0;
+      for (const hit of value.matchAll(pattern)) {
+        const end = hit.index + hit[0].length;
+        if (/[a-z]/i.test(value.charAt(hit.index-1)) || /[a-z]/i.test(value.charAt(end))) continue;
+        const i = phrases.indexOf(hit[0].toLowerCase());
+        if (i < 0) continue;
+        const phrase = node('strong',hit[0],'key-hit');
+        matches[i].push(phrase);
+        parent.append(value.slice(offset,hit.index),phrase);
+        offset = end;
+      }
+      parent.append(value.slice(offset));
+    }
+    sentences.forEach((line,i) => {
+      if (i) text.append(' ');
+      const key = positions.includes(i+1);
+      const el = node(key ? 'mark' : 'span',null,key ? 'focus-sentence' : null);
+      if (key) el.dataset.position = i+1;
+      const [before,after] = line.split('____');
+      annotate(el,before);
+      if (after !== undefined) {
+        el.append(node('strong',current.choices[answer-1],'filled-answer'));
+        annotate(el,after);
+      }
+      text.append(el);
+    });
+    keywords.forEach(([en,ko],i) => {
+      const button = node('button',null,'keyword');
+      button.type = 'button';
+      button.setAttribute('aria-pressed','false');
+      const term = node('strong',en);
+      term.lang = 'en';
+      button.append(node('b',i ? '정답 단서' : '중심 소재'),term,node('span',ko));
+      button.disabled = !matches[i].length;
+      button.onclick = () => {
+        const active = button.getAttribute('aria-pressed') === 'false';
+        for (const card of cards.children) card.setAttribute('aria-pressed',String(active && card === button));
+        matches.forEach((hits, j) => hits.forEach(hit => hit.classList.toggle('located',active && i === j)));
+        if (active) {
+          const target = matches[i].find(hit => hit.closest('mark')) || matches[i][0];
+          const rect = target.getBoundingClientRect();
+          if (rect.top < 0 || rect.bottom > innerHeight-20) target.scrollIntoView({block:'center'});
+        }
+      };
+      cards.append(button);
+    });
+    block.append(top,cards,heading,text);
+    return block;
+  }
+
+  function finish({answer, explanation, review:guide}, {pick, timeout, elapsed, fields}, evidence) {
     const verdict = pick === null ? 'missed' : pick === answer ? 'correct' : 'wrong';
     lastResult(current, verdict);
     screen('result');
@@ -532,11 +641,15 @@
     const reason = node('div', null, 'reason');
     reason.append(node('h2', '판단 근거'), node('p', explanation));
     review.append(reason);
-    // The blank may be in the opening itself. Show overlapping sentences once.
-    const recap = node('div', null, 'recap');
-    recap.append(node('h2', blank(current) ? '정답을 넣어 다시 읽기' : '핵심 두 문장 다시 읽기'));
-    renderSentences(recap, [...new Set([...current.reading, ...current.context])], answer);
-    review.append(recap);
+    const complete = fullReview(guide,answer);
+    if (complete) review.append(complete);
+    else {
+      // Older question sets may only include excerpts.
+      const recap = node('div', null, 'recap');
+      recap.append(node('h2', blank(current) ? '정답을 넣어 다시 읽기' : '핵심 두 문장 다시 읽기'));
+      renderSentences(recap, [...new Set([...current.reading, ...current.context])], answer);
+      review.append(recap);
+    }
     if (current.paper_url) {
       try {
         const paper = new URL(current.paper_url);

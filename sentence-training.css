@@ -236,3 +236,37 @@ dialog::backdrop { background:#0d203966 }
   .gloss-original { font-size:17px }
   .gloss-meaning { font-size:15px }
 }
+
+/* Evidence can be separated from the blank by several sentences. */
+.context-group + .context-group { margin-top:22px; padding-top:22px; border-top:1px solid var(--line) }
+.context-group h2 { font-size:16px; color:var(--blue); margin-bottom:7px }
+.context-group .sentence p { font-size:clamp(19px,2.4vw,22px); line-height:1.55 }
+.context-group .sentence + .sentence { margin-top:8px; border:0; padding-top:8px }
+.full-review { margin-top:22px; border-top:1px solid var(--line) }
+.review-title { margin-top:22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 10px }
+.review-title small { font-size:13px; font-weight:500; color:var(--muted) }
+.review-title h2 small { margin-left:9px; vertical-align:1px }
+.keyword-cards { display:grid; grid-auto-columns:minmax(0,1fr); grid-auto-flow:column; gap:10px; margin-top:10px }
+.keyword { display:flex; flex-direction:column; align-items:flex-start; gap:4px; background:#f6f9ff; border:1px solid #d6e1f4; border-radius:12px; text-align:left; padding:12px 14px; touch-action:manipulation }
+.keyword b { color:#2457af; font-size:12px }
+.keyword:first-child { border-color:#cae7df; background:#f1faf7 }
+.keyword:first-child b { color:#007258 }
+.keyword strong { font:600 18px/1.32 Georgia,'Times New Roman',serif; word-break:normal; letter-spacing:0 }
+.keyword span { color:#47607b; font-size:14px; font-weight:500 }
+.keyword[aria-pressed=true] { background:#eaf2ff; border-color:#245bd2; box-shadow:inset 0 0 0 1px #245bd2 }
+.focus-key { color:#574213; font-size:13px; font-weight:600; white-space:nowrap; background:linear-gradient(transparent 44%,#fff09a 44% 94%,transparent 94%); padding:0 3px }
+.passage { margin-top:14px; font:20px/1.8 Georgia,'Times New Roman',serif; letter-spacing:0; word-break:normal; color:#263954 }
+.passage .focus-sentence { padding:1px 0; color:#142944; background:linear-gradient(transparent 10%,#fff09a 10% 96%,transparent 96%); font-weight:400; -webkit-box-decoration-break:clone; box-decoration-break:clone }
+.focus-sentence::before { content:attr(data-position); display:inline-block; margin-right:4px; background:#ffde57; border-radius:4px; padding:1px 5px; color:#5a4000; font:700 12px/1.4 system-ui,sans-serif; vertical-align:2px }
+.passage .key-hit { color:#114ca3; font-weight:600; text-underline-offset:3px; text-decoration:underline; text-decoration-thickness:1px }
+.passage .located { color:white; background:#1c50b4; text-decoration:none; border-radius:3px; outline:2px solid #1c50b4 }
+.passage .filled-answer { color:#005f4b; background:#c4f2e4; font-weight:700; border-radius:3px; box-shadow:0 2px #17856c }
+@media(max-width:700px) {
+  .keyword-cards { display:flex; flex-direction:column; gap:7px }
+  .keyword { display:grid; grid-template-columns:58px minmax(0,1fr); gap:2px 7px; padding:9px 10px }
+  .keyword b { grid-row:1/3; padding-top:2px }
+  .keyword strong { font-size:17px }
+  .keyword span { font-size:13px }
+  .review-title small,.focus-key { font-size:12px }
+  .passage { font-size:18px; line-height:1.7 }
+}
