@@ -79,14 +79,13 @@
         <a href="main.html" class="logo">실모기록</a>
     </div>
     <div id="auth-area" style="display: flex; align-items: center; gap: 15px;">
-        <a id="adminLink" href="admin.html" hidden>관리자 대시보드</a>
+        <a id="adminLink" href="admin.html?v=4" hidden>관리자 대시보드</a>
         <span style="font-size:14px;color:#555;font-weight:500" id="user-name-display">아이디</span><a class="study-nav" href="weekly.html?tab=zoom">줌강의 신청</a><a class="study-nav" href="weekly.html?tab=materials">교재 다운</a>
         <button onclick="handleLogout()" style="padding: 6px 12px; background: #f1f3f5; color: #333; border: 1px solid #ced4da; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: 500;">로그아웃</button>
     </div>
 </header>
 
   <div class="container">
-    <nav aria-label="과목 선택" style="display:flex;gap:10px;margin-bottom:18px"><a href="main.html" aria-current="page" style="font-weight:700">수능 영어 기록</a><span aria-hidden="true">·</span><a href="korean.html">국어 기록으로 이동 →</a></nav>
     <div class="banner">
       <h1>반갑습니다! 👋</h1>
       <a class="assignment-link" href="weekly.html">과제 확인 →</a>
@@ -107,7 +106,7 @@
         <a href="note.html">심화 오답노트 작성하러 가기 ➔</a>
       </div>
       <div class="training-card">
-      <a class="training-link" href="sentence-training.html?v=3">
+      <a class="training-link" href="sentence-training.html?v=4">
         <svg aria-hidden="true" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="14" r="8.5"/><path d="M10 2h4m-2 0v3m6.5 3 2-2M12 14l3-4"/></svg>
         <span><strong>핵심 문장 훈련</strong><small>수능 기출 문장이 사라지면 답을 고르세요. 핵심 두 문장 2분 · 빈칸추론 5분</small></span>
         <b aria-hidden="true">→</b>
@@ -338,7 +337,9 @@
         document.getElementById('adminLink').hidden = !isAdmin;
         if (isAdmin) {
           const link = document.getElementById('trainingFeedback');
-          link.href = 'admin.html?v=3#sentenceAttempts';
+          const training = document.querySelector('.training-link');
+          training.href = link.href = 'sentence-admin.html';
+          training.querySelector('small').textContent = '학생별로 선택한 답과 근거, 단계별 소요 시간을 확인하고 피드백을 남기세요.';
           link.textContent = '학생별 훈련 기록';
         }
         historyUserId = user.id;

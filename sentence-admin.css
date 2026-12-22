@@ -1,11 +1,31 @@
-#accessStatus:empty { display:none }
-#adminContent section[aria-labelledby="studentHistoryTitle"] .btn-history { margin:3px 0; }
+* { box-sizing:border-box; }
+[hidden], #accessStatus:empty { display:none !important; }
+body { margin:0; background:#f5f8fc; color:#172f50; font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif; }
+header { background:white; border-bottom:1px solid #dae4f0; }
+nav, main { max-width:1080px; padding:0 24px; margin:0 auto; }
+nav { display:flex; align-items:center; justify-content:space-between; min-height:66px; }
+nav a { color:#172f50; text-decoration:none; font-weight:700; }
+.brand { font-size:21px; letter-spacing:-.06em; }
+.back { font-size:14px; color:#40608c; padding:10px 0; }
+.back:hover { text-decoration:underline; }
+main { margin-top:28px; margin-bottom:50px; }
+#sentenceAttempts { background:#fff; border:1px solid #dce5ef; border-radius:16px; padding:24px; box-shadow:0 5px 18px #19355306; }
+h1 { margin:0; font-size:24px; letter-spacing:-.04em; text-wrap:balance; word-break:keep-all; }
+.toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.btn { color:#344d6b; padding:8px 12px; min-height:40px; border:1px solid #ced9e8; border-radius:7px; background:#fff; font:inherit; font-size:13px; font-weight:650; cursor:pointer; }
+.btn:hover { background:#f2f6fb; }
+.btn:disabled { opacity:.55; cursor:not-allowed; }
+:focus-visible { outline:3px solid #1d4ed8; outline-offset:3px; }
+@media(max-width:600px) {
+  nav, main { padding:0 12px; }
+  nav { min-height:58px; }
+  main { margin-top:14px; }
+  #sentenceAttempts { padding:16px 12px; border-radius:12px; }
+  h1 { font-size:20px; }
+}
 #sentenceAttempts .preview-questions { margin-left:auto; padding:10px 4px; color:#2456a3; text-decoration:none; font-size:14px; }
 #sentenceAttempts .preview-questions:hover { text-decoration:underline; }
 #sentenceAttempts { color:#172f50; scroll-margin-top:16px; line-height:1.5; }
-#sentenceAttempts summary { font-size:18px; font-weight:700; cursor:pointer; }
-#sentenceAttempts summary::marker { color:#245bc6; }
-#sentenceAttempts summary:focus-visible, #attemptStudent:focus-visible { outline:3px solid #1d4ed8; outline-offset:3px; }
 #sentenceAttempts .toolbar { margin-top:16px; font-size:14px; font-weight:600; }
 #attemptStudent { min-width:135px; max-width:100%; padding:8px; color:#162b4a; background:#fff; border:1px solid #ced9e8; font-size:15px; min-height:40px; border-radius:7px; }
 #attemptStatus, #attemptRows small, #attemptRows time, #attemptRows dt, .attempt-pending { display:block; font-size:13px; color:#566b85; }
@@ -47,7 +67,6 @@
   #attemptRows .attempt-control, .attempt-pending { grid-column:4; grid-row:1; }
 }
 @media(max-width:590px) {
-  #sentenceAttempts summary { font-size:16px; }
   #sentenceAttempts .toolbar { gap:7px; }
   #attemptStudent { flex:1; min-width:100px; font-size:16px; }
   #attemptRows li { grid-template-columns:minmax(0,1fr) auto; gap:10px 5px; }

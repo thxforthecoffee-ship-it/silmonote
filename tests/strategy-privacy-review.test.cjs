@@ -30,7 +30,8 @@ test('report source anchors stay removed while the admin record index links to o
  assert(index.includes("link.href=(r.type==='note'?'view.html':'score_view.html')"));
  assert(index.includes('encodeURIComponent(r.id)'));
  assert(index.includes("link.rel='noopener noreferrer'"));
- for(const link of ['href="main.html"','href="history.html"','href="korean.html"'])assert(html.includes(link));
+ assert(html.includes('href="main.html"'));
+ assert(!html.includes('href="korean.html"'));
  assert(html.includes("$('homeLink').href='admin.html'"));
 });
 test('readonly display uses only the confirmed row, never draft inputs or generated suggestions',()=>{

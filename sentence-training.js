@@ -67,7 +67,11 @@
       access = await AppAccess.requireAccess(client);
       $('feedbackHome').hidden = access.isAdmin;
       if (access.isAdmin) {
-        $('back').href = 'admin.html?v=3#sentenceAttempts';
+        if (new URLSearchParams(location.search).get('preview') !== '1') {
+          location.replace('sentence-admin.html');
+          return;
+        }
+        $('back').href = 'sentence-admin.html';
         $('back').textContent = '학생별 훈련 기록';
         $('privacy').textContent = '관리자 체험 모드입니다. 풀이와 근거는 학생 기록에 저장되지 않습니다.';
       }

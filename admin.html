@@ -14,7 +14,8 @@
     th, td { padding: 12px; border: 1px solid #eee; text-align: center; font-size: 14px; }
     th { background: #f8f9fa; font-weight: bold; }
     .btn { padding: 6px 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; text-decoration: none; }
-    .btn-history { display:inline-block; background:#245bc6; color:white; padding:12px 16px; }
+    #accessStatus:empty { display:none; }
+    .btn-history { margin:3px 0; display:inline-block; background:#245bc6; color:white; padding:12px 16px; }
     .btn-approve { background: #22c55e; color: white; }
     .btn-delete { background: #ef4444; color: white; }
     .btn-reject { background: #6b7280; color: white; }
@@ -40,7 +41,14 @@
     #operationResults { line-height:1.6; }
     @media(max-width:600px) { body { padding:12px; } .header { align-items:flex-start; gap:10px; } .header h2 { font-size:19px; } .card { padding:12px; } th,td { padding:8px; } }
   </style>
-  <link rel="stylesheet" href="sentence-admin.css?v=3">
+  <script>
+    // Old bookmarks must also land on the training-only screen.
+    function openTrainingRecords() {
+      if (location.hash === '#sentenceAttempts') location.replace('sentence-admin.html');
+    }
+    window.addEventListener('hashchange', openTrainingRecords);
+    openTrainingRecords();
+  </script>
 </head>
 <body>
 
@@ -56,21 +64,8 @@
       <p>학생별 모의고사 성적과 핵심 문장 훈련의 풀이 과정, 선택 근거를 확인하세요.</p>
       <a href="history.html?view=score-accuracy" class="btn btn-history">영어 누적 학습 기록 ➜</a>
       <a href="weekly-admin.html" class="btn btn-history">주간 과제 · 월간 전략 관리</a>
-      <a href="#sentenceAttempts" id="openAttempts" class="btn btn-history" aria-controls="sentenceAttempts">핵심 문장 훈련 · 학생별 기록</a>
-      <a href="korean.html" class="btn btn-history">국어 기록 · 교사 확인 · 누적 리포트 ➜</a>
+      <a href="sentence-admin.html" id="openAttempts" class="btn btn-history">핵심 문장 훈련 · 학생별 기록</a>
     </section>
-    <details class="card" id="sentenceAttempts">
-      <summary>학생별 핵심 문장 훈련 기록</summary>
-      <div class="toolbar">
-        <label for="attemptStudent">학생</label>
-        <select id="attemptStudent"><option value="">전체 학생</option></select>
-        <button type="button" id="refreshAttempts" class="btn btn-view">새로고침</button>
-        <a class="preview-questions" href="sentence-training.html?v=3" target="_blank" rel="noopener" aria-label="문제 미리보기 (새 탭)">문제 미리보기 ↗</a>
-      </div>
-      <p role="status" id="attemptStatus"></p>
-      <ol id="attemptRows" aria-label="핵심 문장 훈련 이력"></ol>
-      <button type="button" class="btn btn-view" id="moreAttempts" hidden>이전 기록 더 보기</button>
-    </details>
     <section class="card">
       <h3>⏳ 승인 대기 중인 학생</h3>
       <button id="refreshPending" type="button" class="btn btn-view">승인 대기 목록 새로고침</button>
@@ -110,7 +105,6 @@
 <script src="student-report-core.js?v=20261211-flow-group"></script>
 <script src="score-entry-core.js"></script>
 <script src="report-record.js?v=20261207-remove-three"></script>
-<script src="sentence-admin.js?v=3"></script>
   <script>
     const url = "https://eseybtzpccvlddpsgwgb.supabase.co";
     const key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzZXlidHpwY2N2bGRkcHNnd2diIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1ODgxODgsImV4cCI6MjEwMDE2NDE4OH0.Is4V1cqZgt98NVH47CzhOwPliYWuI68SGm-KkDe5FLY";
@@ -408,6 +402,7 @@
       finally { mutationBusy = false; updateControls(); }
     }
     async function initAdmin() {
+      if (location.hash === '#sentenceAttempts') return;
       byId('activeTab').addEventListener('click', () => switchMode('active'));
       byId('trashTab').addEventListener('click', () => switchMode('trash'));
       byId('refreshList').addEventListener('click', () => loadAllSubmissions());
@@ -421,7 +416,6 @@
         adminAuthorized = true;
         byId('adminContent').hidden = false;
         byId('accessStatus').textContent = '';
-        window.SentenceAdmin?.init();
         await Promise.all([loadPendingStudents(), loadAllSubmissions()]);
       } catch (error) { byId('accessStatus').textContent = error.message; }
     }

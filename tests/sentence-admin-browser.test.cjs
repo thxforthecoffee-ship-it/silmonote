@@ -9,7 +9,7 @@ async function open(browser, admin, anchor) {
   page.setDefaultTimeout(4000);
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.origin === origin && /^\/(admin.html|app-access.js|sentence-admin.js|sentence-admin.css)$/.test(url.pathname)) {
+    if (url.origin === origin && /^\/(admin.html|sentence-admin.html|app-access.js|sentence-admin.js|sentence-admin.css)$/.test(url.pathname)) {
       return route.fulfill({path:path.join(__dirname,'..',url.pathname)});
     }
     return route.fulfill({contentType:'application/javascript',body:''});
@@ -60,7 +60,8 @@ async function open(browser, admin, anchor) {
       }
     })};
   },admin);
-  await page.goto(origin + '/admin.html' + (anchor?'#sentenceAttempts':''));
+  await page.goto(origin + (anchor ? '/admin.html#sentenceAttempts' : '/admin.html'), {waitUntil:'commit'});
+  if (anchor) await page.waitForURL(origin + '/sentence-admin.html');
   return page;
 }
 
@@ -72,18 +73,17 @@ async function open(browser, admin, anchor) {
     assert.equal(await denied.isVisible('#sentenceAttempts'),false);
     assert.deepEqual(await denied.evaluate(()=>window.reads),[]);
     const p=await open(browser,true,false);
-    await p.waitForSelector('#sentenceAttempts');
+    await p.waitForSelector('#openAttempts');
     assert.deepEqual(await p.evaluate(()=>window.reads),[]);
     const records=p.getByRole('link',{name:'핵심 문장 훈련 · 학생별 기록'});
     await records.click();
     await p.waitForSelector('#attemptRows li:nth-child(20)');
-    assert.equal(new URL(p.url()).hash,'#sentenceAttempts');
+    assert.equal(new URL(p.url()).pathname,'/sentence-admin.html');
     const preview=p.getByRole('link',{name:/문제 미리보기/});
     assert.match(await preview.getAttribute('href'),/^sentence-training\.html/);
     assert.equal(await preview.getAttribute('target'),'_blank');
-    await p.click('#sentenceAttempts summary');
-    await p.waitForFunction(()=>document.getElementById('attemptRows').childElementCount===0);
-    await records.click();
+    assert.equal(await p.locator('#allSubmissionsList,#pendingStudentsList,#adminContent').count(),0);
+    await p.click('#refreshAttempts');
     await p.waitForSelector('#attemptRows li:nth-child(20)');
     const rows=p.locator('#attemptRows li');
     assert.equal(await rows.count(),20);

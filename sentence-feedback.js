@@ -116,7 +116,7 @@
       const session = await AppAccess.requireAccess(client);
       if (access && access.user.id !== session.user.id) throw Error();
       if (session.isAdmin) {
-        location.replace('admin.html?v=3#sentenceAttempts');
+        location.replace('sentence-admin.html');
         return;
       }
       access = session;

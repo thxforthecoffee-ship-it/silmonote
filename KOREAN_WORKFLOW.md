@@ -1,4 +1,6 @@
-# Korean learning records
+# Korean learning records (retired UI)
+
+The student and teacher pages were retired on 2026-12-22. Existing records, photo storage, database policies and record validators are preserved. The following describes the historical interface. Its versioned source and browser tests remain in Git history.
 
 `korean.html` is a separate Korean-subject workspace. English records remain in `notes` / `score_reports`; Korean records live only in `korean_notes` / `korean_score_reports`. Existing English logic and `app-access.js` are unchanged. The existing student approval and administrator model is reused, without adding accounts or roles.
 

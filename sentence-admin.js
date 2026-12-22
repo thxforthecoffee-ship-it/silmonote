@@ -1,5 +1,5 @@
-// Loaded only on the admin dashboard. The database separately checks admin access.
-window.SentenceAdmin = (() => {
+// This screen reads only the roster and sentence attempts.
+(() => {
   'use strict';
   const $ = id => document.getElementById(id);
   const panel = $('sentenceAttempts');
@@ -33,7 +33,22 @@ window.SentenceAdmin = (() => {
     return (minutes ? minutes + '분 ' : '') + (tenths % 600)/10 + '초';
   };
   let names = new Map(), generation = 0, cursor = null;
-  const active = token => panel.open && adminAuthorized && token === generation;
+  let supabaseClient;
+  const active = token => !panel.hidden && token === generation;
+  async function requireAdmin() {
+    try {
+      return await AppAccess.requireAccess(supabaseClient,true);
+    } catch (error) {
+      generation++;
+      panel.hidden = true;
+      rows.replaceChildren();
+      students.replaceChildren();
+      names.clear();
+      drafts.clear();
+      $('accessStatus').textContent = error.message || '관리자 권한을 확인하지 못했습니다.';
+      throw error;
+    }
+  }
 
   async function roster(token) {
     const people = [];
@@ -228,7 +243,7 @@ window.SentenceAdmin = (() => {
     return entry;
   }
 
-  async function load({append = false, refresh = false} = {}) {
+  async function load({append = false, refresh = false, initialAccess} = {}) {
     const token = append ? generation : ++generation;
     if (!active(token)) return;
     const student = students.value;
@@ -240,7 +255,7 @@ window.SentenceAdmin = (() => {
     more.hidden = true;
     status.textContent = '훈련 기록을 불러오는 중입니다.';
     try {
-      const access = await requireAdmin();
+      const access = initialAccess || await requireAdmin();
       if (!active(token)) return;
       let query = supabaseClient.from(table).select(fields)
         .order('created_at', {ascending:false}).order('id', {ascending:false});
@@ -274,28 +289,21 @@ window.SentenceAdmin = (() => {
     }
   }
 
-  function init() {
-    students.onchange = () => load();
-    $('refreshAttempts').onclick = () => load({refresh:true});
-    more.onclick = () => load({append:true});
-    panel.ontoggle = () => {
-      if (panel.open) return load({refresh:true});
-      generation++;
-      rows.replaceChildren();
-      status.textContent = '';
-    };
-    function openLinkedPanel() {
-      if (location.hash !== '#sentenceAttempts') return;
-      panel.open = true;
-      panel.scrollIntoView({block:'start'});
+  async function init() {
+    try {
+      supabaseClient = window.supabase.createClient('https://eseybtzpccvlddpsgwgb.supabase.co', 'sb_publishable_gDNXV1WrDkXMIA9KbOVGIw_r0wUHk-A');
+      AppAccess.watch(supabaseClient);
+      const access = await requireAdmin();
+      AppAccess.assertCurrent(access.version);
+      students.onchange = () => load();
+      $('refreshAttempts').onclick = () => load({refresh:true});
+      more.onclick = () => load({append:true});
+      $('accessStatus').textContent = '';
+      panel.hidden = false;
+      load({refresh:true, initialAccess:access});
+    } catch {
+      if (!supabaseClient) $('accessStatus').textContent = '연결을 확인한 뒤 새로고침해 주세요.';
     }
-    // The fragment may already be active when a teacher reopens a collapsed panel.
-    $('openAttempts').addEventListener('click', event => {
-      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) panel.open = true;
-    });
-    window.addEventListener('hashchange', openLinkedPanel);
-    if (panel.open) load({refresh:true});
-    openLinkedPanel();
   }
-  return {init};
+  init();
 })();
