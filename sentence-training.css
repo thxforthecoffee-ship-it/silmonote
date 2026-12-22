@@ -270,3 +270,40 @@ dialog::backdrop { background:#0d203966 }
   .review-title small,.focus-key { font-size:12px }
   .passage { font-size:18px; line-height:1.7 }
 }
+
+/* Show a short reasoning prompt wherever an unsolved gap appears. */
+.prediction {
+  display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:baseline;
+  gap:7px 15px; margin-top:14px; padding:14px 16px; background:#f0f5ff;
+  border-left:3px solid #88acf8; border-radius:4px 11px 11px 4px; font-size:15px; line-height:1.6;
+}
+.prediction b,.inference-head b { color:#2355ac; font-size:14px }
+.inference { margin-top:22px }
+.inference h2 { margin-bottom:12px }
+.inference p { line-height:1.7 }
+.inference-question,.inference-end { border-radius:12px; padding:14px 18px; background:#f3f7ff }
+.inference-head { display:flex; align-items:center; justify-content:space-between; gap:10px }
+.inference-head button { background:white; border:1px solid #bdcff2; color:#184ba5; font-size:14px; min-height:40px; padding:5px 13px; border-radius:9px; touch-action:manipulation }
+.inference-head button[aria-pressed=true] { background:#e0ebff }
+.inference .inference-line { font:20px/1.55 Georgia,'Times New Roman',serif; margin:8px 0; letter-spacing:0; word-break:normal }
+.inference-line .gap { color:transparent; vertical-align:baseline; background:#e0eaff }
+.inference-line .inserted,.inference-end strong { color:#005f49; background:#cbf4e8; border-radius:2px }
+.inference-clue { display:grid; grid-template-columns:70px minmax(0,1fr); gap:4px 12px; padding:16px 2px; align-items:start }
+.inference-clue + .inference-clue { border-top:1px solid var(--line) }
+.inference-clue b { grid-row:1/3; background:#fff0ad; border-radius:6px; color:#624600; font-size:13px; text-align:center; padding:3px }
+.inference-clue strong { font:600 18px/1.45 Georgia,'Times New Roman',serif; word-break:normal; letter-spacing:0 }
+.inference-end { background:#effaf6 }
+.inference-end b { display:block; color:#05654f; margin-bottom:5px; font-size:15px }
+.inference-solution { margin:10px 0 4px; border-top:1px solid #cce7dc; padding-top:10px; color:#005f49; font-size:17px; font-weight:700; word-break:normal; letter-spacing:0 }
+details.reason { padding-top:12px }
+details.reason summary { color:#415e83; font-weight:650; cursor:pointer; padding:7px 0; font-size:15px }
+@media(max-width:600px) {
+  .prediction { grid-template-columns:1fr; gap:2px; font-size:14px; padding:10px 12px }
+  .prediction b + span + b { margin-top:6px }
+  .inference-question,.inference-end { padding:12px 13px }
+  .inference p { font-size:15px }
+  .inference .inference-line { font-size:18px }
+  .inference-clue { grid-template-columns:1fr; gap:5px; padding:14px 0 }
+  .inference-clue b { grid-row:auto; justify-self:start; padding:2px 8px }
+  .inference-clue strong { font-size:17px }
+}

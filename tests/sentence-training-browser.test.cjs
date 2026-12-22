@@ -23,7 +23,8 @@ async function open(browser, approved) {
         [['S','Second','두 번째 문장은'],['V',number+'.','여기까지입니다.']]
       ],
       context: number === 33 ? ['Before gap.', 'Missing ____ here.', 'After gap.'] : [],
-      clue_sentences: number === 33 ? {positions:[4,5,6],extra:[[3,'A crucial clue.']]} : null,
+      clue_sentences: number === 33 ? {positions:[4,5,6],extra:[[3,'A crucial clue.']],
+        prompt:{ask:'Identify the request.',predict:'Predict the missing idea.'}} : null,
       choices: [1, 2, 3, 4, 5].map(i => `Option ${i}`)
     }));
     for (const exam_code of ['g1-03-practice','g1-06-practice','g2-06-practice','g3-09-practice','g3-06-practice']) {
@@ -43,7 +44,9 @@ async function open(browser, approved) {
         if (params.p_reason_ms == null) return { data: { locked: true } };
         const review = params.p_number === 33 ? {
           passage:[1,2,'A crucial clue.','Before gap.','Missing ____ here.','After gap.'],
-          keywords:[['gap','빈칸'],['crucial clue','결정적 단서']], focus:[3,4]
+          keywords:[['gap','빈칸'],['crucial clue','결정적 단서']], focus:[3,4],
+          inference:{evidence:[['crucial clue','First clue.'],['Before gap','Second clue.']],
+            connect:'After grading only.',completed:['One ','inference','.']}
         } : params.p_exam_code === 'csat' ? {
           passage:['Introduction.',1,'Evidence.',2,'Conclusion.'],
           keywords:[['Opening','처음'],['evidence','근거'],['Second','두 번째']]
@@ -100,7 +103,7 @@ async function open(browser, approved) {
     const grade = async (pattern, number, choice, times, handwritten = false) => {
       await p.waitForSelector('#reasoning');
       assert.ok(await p.isHidden('#result'));
-      assert.equal(await p.locator('.full-review,.keyword').count(),0);
+      assert.equal(await p.locator('.full-review,.keyword,.prediction,.inference').count(),0);
       assert.doesNotMatch(await p.textContent('body'), /Test explanation/);
       const calls = await p.evaluate(() => window.attempts);
       const lock = calls.at(-1);
@@ -126,12 +129,22 @@ async function open(browser, approved) {
       if (handwritten) assert.match(submit.p_reason_png, /^data:image\/png;base64,iVBOR/);
       else assert.match(submit.p_reason_text, /benefits and risks/);
       assert.match(await p.innerText('#verdict'), pattern);
+      if (number === 33) {
+        assert.equal(await p.textContent('.inference-line'),'Missing ____ here.');
+        assert.deepEqual(await p.locator('.inference-clue strong').allTextContents(),['crucial clue','Before gap']);
+        assert.match(await p.innerText('.inference-end'),/After grading only\.[\s\S]*② Option 2[\s\S]*One inference\./);
+        await p.click('.inference-head button');
+        assert.equal(await p.textContent('.inference-line'),'Missing Option 2 here.');
+        await p.click('.inference-head button');
+        assert.equal(await p.textContent('.inference-line'),'Missing ____ here.');
+        await p.click('details.reason summary');
+      } else assert.equal(await p.locator('.inference').count(),0);
       assert.match(await p.innerText('#review'), /Test explanation/);
     };
     const checkChoices = async () => {
       assert.equal(await p.locator('#work input[type=radio]').count(), 5);
       assert.equal(await p.locator('.gloss').count(), 0);
-      assert.equal(await p.locator('.context-group,.full-review').count(),0);
+      assert.equal(await p.locator('.context-group,.full-review,.prediction,.inference').count(),0);
       assert.doesNotMatch(await work(), /Opening|Second|Before gap|Missing|After gap|Test explanation/);
     };
     await p.click('#start');
@@ -197,11 +210,15 @@ async function open(browser, approved) {
     await p.waitForSelector('#work');
     await p.clock.fastForward(119000);
     assert.match(await work(), /Opening 33\.[\s\S]*Second 33\./);
+    assert.equal(await p.locator('.prediction').count(),0);
     assert.doesNotMatch(await work(), /Before gap|Option/);
     await p.clock.runFor(1000);
     await p.clock.fastForward(119000);
     assert.match(await work(), /Before gap\.[\s\S]*Missing[\s\S]*After gap\./);
     assert.match(await work(),/추론 단서[\s\S]*A crucial clue/);
+    assert.deepEqual(await p.locator('.with-gap .prediction span').allTextContents(),
+      ['Identify the request.','Predict the missing idea.']);
+    assert.doesNotMatch(await p.textContent('body'),/After grading only/);
     assert.equal(await p.locator('.gloss').count(), 0);
     assert.doesNotMatch(await work(), /Opening|Second|Option/);
     await p.clock.runFor(1000);

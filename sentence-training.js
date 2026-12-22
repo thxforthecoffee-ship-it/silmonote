@@ -267,6 +267,19 @@
     return host;
   }
 
+  // The pre-choice prompt contains questions only. The explanation belongs
+  // to the graded response and is never requested with the question.
+  const hasText = value => typeof value === 'string' && value.trim().length > 0;
+  function predictionPrompt() {
+    const prompt = current.clue_sentences?.prompt;
+    if (!hasText(prompt?.ask) || !hasText(prompt.predict)) return null;
+    const box = node('aside',null,'prediction');
+    box.setAttribute('aria-label','빈칸 추론 안내');
+    box.append(node('b','빈칸이 묻는 것'),node('span',prompt.ask),
+      node('b','먼저 추론해 보기'),node('span',prompt.predict));
+    return box;
+  }
+
   function renderSentences(parent, sentences, answer = null, positions = []) {
     sentences.forEach((sentence, i) => {
       const row = node('div', null, 'sentence');
@@ -287,6 +300,10 @@
       if (!answer && sentences === current.reading) {
         const help = readingHelp(sentence,i);
         if (help) body.append(help);
+      }
+      if (!answer && after !== undefined && blank(current)) {
+        const prompt = predictionPrompt();
+        if (prompt) body.append(prompt);
       }
       row.append(node('span', String(positions[i] ?? i+1).padStart(2,'0'), 'num'), body);
       parent.append(row);
@@ -604,6 +621,63 @@
     return block;
   }
 
+  function inferenceReview(guide, answer) {
+    const lesson = guide?.inference;
+    const prompt = current.clue_sentences?.prompt;
+    if (!blank(current) || !hasText(prompt?.ask) || !hasText(lesson?.connect) ||
+        !Array.isArray(lesson.completed) || lesson.completed.length !== 3 ||
+        !lesson.completed.every(part => typeof part === 'string') ||
+        !Array.isArray(lesson.evidence) || lesson.evidence.length !== 2 ||
+        !Array.isArray(guide.passage) || !Array.isArray(guide.focus)) return null;
+    const lines = guide.passage.map(s => typeof s === 'number' ? current.reading[s-1] : s);
+    const gapIndex = lines.findIndex(s => hasText(s) && s.includes('____'));
+    if (gapIndex < 0 || !lesson.evidence.every((pair,i) => {
+      const line = lines[guide.focus[i]-1];
+      return Array.isArray(pair) && pair.length === 2 && pair.every(hasText) &&
+        hasText(line) && line.includes(pair[0]);
+    })) return null;
+
+    const section = node('section',null,'inference');
+    section.append(node('h2','빈칸과 근거 연결'));
+    const question = node('div',null,'inference-question');
+    const head = node('div',null,'inference-head');
+    const toggle = node('button','정답 넣기');
+    toggle.type = 'button';
+    toggle.setAttribute('aria-pressed','false');
+    head.append(node('b',(gapIndex+1) + '번 문장 · 빈칸'),toggle);
+    const original = node('p',null,'inference-line');
+    original.lang = 'en';
+    const [before,after] = lines[gapIndex].split('____');
+    const slot = node('strong','____','gap');
+    original.append(before,slot,after);
+    toggle.onclick = () => {
+      const fill = toggle.getAttribute('aria-pressed') !== 'true';
+      slot.className = fill ? 'inserted' : 'gap';
+      slot.textContent = fill ? current.choices[answer-1] : '____';
+      toggle.setAttribute('aria-pressed',String(fill));
+      toggle.textContent = fill ? '빈칸 보기' : '정답 넣기';
+    };
+    question.append(head,original,node('p',prompt.ask));
+    section.append(question);
+    lesson.evidence.forEach(([quote,meaning],i) => {
+      const position = guide.focus[i];
+      const row = node('div',null,'inference-clue');
+      const phrase = node('strong',quote);
+      phrase.lang = 'en';
+      row.append(node('b',position + '번 문장'),phrase,node('p',meaning));
+      section.append(row);
+    });
+    const conclusion = node('div',null,'inference-end');
+    const translated = node('p');
+    const [start,meaning,end] = lesson.completed;
+    translated.append(start,node('strong',meaning),end);
+    const solution = node('div',symbols[answer-1] + ' ' + current.choices[answer-1],'inference-solution');
+    solution.lang = 'en';
+    conclusion.append(node('b','두 근거를 연결하면'),node('p',lesson.connect),solution,translated);
+    section.append(conclusion);
+    return section;
+  }
+
   function finish({answer, explanation, review:guide}, {pick, timeout, elapsed, fields}, evidence) {
     const verdict = pick === null ? 'missed' : pick === answer ? 'correct' : 'wrong';
     lastResult(current, verdict);
@@ -638,8 +712,10 @@
       link.href = 'sentence-feedback.html?attempt=' + encodeURIComponent(fields.p_id);
       review.append(link);
     }
-    const reason = node('div', null, 'reason');
-    reason.append(node('h2', '판단 근거'), node('p', explanation));
+    const inference = inferenceReview(guide,answer);
+    if (inference) review.append(inference);
+    const reason = node(inference ? 'details' : 'div', null, 'reason');
+    reason.append(inference ? node('summary','판단 근거 더 보기') : node('h2','판단 근거'), node('p',explanation));
     review.append(reason);
     const complete = fullReview(guide,answer);
     if (complete) review.append(complete);
