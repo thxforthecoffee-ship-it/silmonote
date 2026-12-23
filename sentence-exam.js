@@ -10,12 +10,14 @@ window.SentenceExam = (() => {
   const creative = q => baseCode(code(q)).endsWith('-creative');
   const revised = q => code(q).endsWith('-creative-v2');
   const archive = q => practice(q) || (code(q)==='csat' && q.year<2027);
-  const form = q => creative(q) ? '창작' : practice(q) ? '기출 변형' : '기출 원문';
+  const form = q => creative(q) ? '기출 기반 문항' : practice(q) ? '기출 변형' : '기출 원문';
   const series = q => categories[category(q)];
   const session = q => category(q) === 'csat' ? q.year + '학년도' :
     q.year + '년 ' + Number(code(q).split('-')[1]) + '월';
-  const label = q => session(q) + ' ' + series(q) + (practice(q) ? ' · 표현 변형' : creative(q) ? ' · 창작' : '');
-  const sitting = q => category(q)==='g3' ? (Number(q.year)+1)+'학년도 '+Number(code(q).split('-')[1])+'월 ('+q.year+'년)' : session(q);
+  const label = q => session(q) + ' ' + series(q) + (practice(q) ? ' · 표현 변형' : creative(q) ? ' · ' + form(q) : '');
+  const sitting = (q, compact = false) => category(q)==='g3'
+    ? (Number(q.year)+1)+'학년도 '+Number(code(q).split('-')[1])+'월'+(compact ? '' : ' ('+q.year+'년)')
+    : session(q);
   const source = q => creative(q) ? sitting(q)+' '+series(q)+'의 핵심 개념과 전개 방식을 살려 새로 쓴 학습 문항입니다.' : category(q) === 'g3' ? session(q) + ' 시행 · ' + (Number(q.year)+1) + '학년도 대학수학능력시험 모의평가' :
     category(q) === 'csat' ? '대학수학능력시험 영어 영역 · 홀수형' : '전국연합학력평가 영어 영역';
   const key = q => q.year + ':' + baseCode(code(q));

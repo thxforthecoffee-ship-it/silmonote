@@ -310,13 +310,15 @@ async function open(browser, approved) {
     assert.match(await p.innerText('#questions'),/20번 주장/);
     await p.click('[data-category="g1"]');
     assert.deepEqual(await p.locator('#questions button').allTextContents(),['20번 요지','21번 주제','22번 제목']);
-    assert.match(await p.innerText('#origin'),/창작/);
+    assert.equal(await p.innerText('#origin'),'기출 기반 문항');
+    assert.match(await p.innerText('#sitting option:checked'),/기출 기반 문항$/);
     await p.click('[data-archive="1"]');
     assert.match(await p.innerText('#origin'),/기출 변형/);
     await p.click('[data-archive="0"]');
     await p.click('#start');
     await p.locator('#work .gloss-toggle').first().click();
     assert.match(await work(),/첫 번째/);
+    assert.match(await p.innerText('#source'),/기출 기반 문항/);
     const repeated = p.locator('[data-word=the]');
     await repeated.nth(1).click();
     assert.equal(await repeated.first().getAttribute('aria-pressed'),'false');
@@ -347,6 +349,7 @@ async function open(browser, approved) {
     assert.equal(await p.evaluate(()=>window.attempts.at(-1).p_exam_code),'g1-03-creative-v2');
     assert.match(await p.evaluate(()=>window.attempts.at(-1).p_reason_text),/river.*floods\n판단 근거/);
     assert.match(await p.innerText('.word-trace'),/인과 관계/);
+    assert.match(await p.innerText('#review .full-review'),/기출 기반 문항/);
     await p.click('#retry');
     assert.equal(await p.locator('.word-pick[aria-pressed=true]').count(),0);
     console.log('Passed separate sessions, 22–24 sequence, access, phase timing, locked answers and delayed grading.');

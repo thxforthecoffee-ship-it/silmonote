@@ -142,7 +142,7 @@
     const options = [];
     for (const [key,q] of exams) {
       const suffix = category === 'csat' && !exam.creative(q) ? ' 수능 · 홀수형' : ' · ' + exam.form(q);
-      options.push(new Option(exam.sitting(q) + suffix,key));
+      options.push(new Option(exam.sitting(q, exam.creative(q)) + suffix,key));
     }
     $('sitting').replaceChildren(...options);
     sessions[category] ||= options[0].value;
@@ -162,7 +162,7 @@
       b.setAttribute('aria-pressed', b.dataset.mode === mode);
     }
     const isPractice = exam.practice(list[0]);
-    $('origin').textContent = exam.creative(list[0]) ? '실모기록 창작 문항' : exam.form(list[0]);
+    $('origin').textContent = exam.form(list[0]);
     const main = questions('main');
     if (main.length) document.querySelector('[data-mode="main"]').textContent = main[0].number + '~' + main.at(-1).number + '번';
     $('paper').textContent = exam.source(list[0]);
@@ -830,7 +830,7 @@
     const cards = node('div',null,'keyword-cards');
     const heading = node('div',null,'review-title');
     const title = node('h2','전체 지문');
-    title.append(node('small',exam.creative(current) ? '실모기록 창작' : exam.practice(current) ? '학습용 변형' : exam.series(current) + ' 원문'));
+    title.append(node('small',exam.creative(current) ? exam.form(current) : exam.practice(current) ? '학습용 변형' : exam.series(current) + ' 원문'));
     const order = [...positions].sort((a,b) => a-b);
     heading.append(title,node('span','핵심 문장 ' + order.join('·') + '번 / 총 ' + sentences.length + '문장','focus-key'));
     const text = node('p',null,'passage');
@@ -1004,7 +1004,7 @@
     review.append(own);
     if (!access.isAdmin) {
       const link = node('a', '이 풀이의 선생님 피드백 확인 →', 'feedback-link');
-      link.href = 'sentence-feedback.html?v=5&attempt=' + encodeURIComponent(fields.p_id);
+      link.href = 'sentence-feedback.html?v=6&attempt=' + encodeURIComponent(fields.p_id);
       review.append(link);
     }
     const inference = inferenceReview(guide,answer);
