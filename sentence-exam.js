@@ -4,13 +4,44 @@ window.SentenceExam = (() => {
   const code = q => q.exam_code || 'csat';
   const category = q => code(q).split('-')[0];
   const practice = q => code(q).endsWith('-practice');
+  const creative = q => code(q).endsWith('-creative');
+  const archive = q => practice(q) || (code(q)==='csat' && q.year<2027);
+  const form = q => creative(q) ? '창작' : practice(q) ? '기출 변형' : '기출 원문';
   const series = q => categories[category(q)];
-  const session = q => code(q) === 'csat' ? q.year + '학년도' :
+  const session = q => category(q) === 'csat' ? q.year + '학년도' :
     q.year + '년 ' + Number(code(q).split('-')[1]) + '월';
-  const label = q => session(q) + ' ' + series(q) + (practice(q) ? ' · 표현 변형' : '');
-  const source = q => category(q) === 'g3' ? session(q) + ' 시행 · ' + (Number(q.year)+1) + '학년도 대학수학능력시험 모의평가' :
+  const label = q => session(q) + ' ' + series(q) + (practice(q) ? ' · 표현 변형' : creative(q) ? ' · 창작' : '');
+  const sitting = q => category(q)==='g3' ? (Number(q.year)+1)+'학년도 '+Number(code(q).split('-')[1])+'월 ('+q.year+'년)' : session(q);
+  const source = q => creative(q) ? sitting(q)+' '+series(q)+'의 소재와 출제 유형을 참고해 새로 쓴 학습 문항입니다.' : category(q) === 'g3' ? session(q) + ' 시행 · ' + (Number(q.year)+1) + '학년도 대학수학능력시험 모의평가' :
     category(q) === 'csat' ? '대학수학능력시험 영어 영역 · 홀수형' : '전국연합학력평가 영어 영역';
   const key = q => q.year + ':' + code(q);
   const id = q => (code(q) === 'csat' ? '' : code(q) + '-') + q.year + '-' + q.number;
-  return {categories, code, category, practice, series, session, label, source, key, id};
+  // Older papers used a different order and occasionally asked for two titles.
+  const exceptions = {
+    "2017:g1-03-creative":{"20":"요지","21":"주제","22":"제목"},
+    "2017:g1-06-creative":{"21":"요지","22":"주제","23":"제목"},
+    "2017:g1-09-creative":{"21":"요지","22":"주제","23":"제목"},
+    "2017:g1-11-creative":{"20":"요지","21":"주제","22":"제목"},
+    "2017:g2-03-creative":{"20":"요지","21":"주제","22":"제목"},
+    "2017:g2-06-creative":{"21":"주제","22":"제목","23":"제목"},
+    "2017:g2-11-creative":{"20":"요지","21":"주제","22":"제목"},
+    "2017:g3-06-creative":{"21":"요지","22":"주제","23":"제목"},
+    "2017:g3-09-creative":{"21":"요지","22":"주제","23":"제목"},
+    "2018:csat-creative":{"21":"요지","22":"주제","23":"제목"},
+    "2018:g1-03-creative":{"22":"주제","23":"요지","24":"제목"},
+    "2018:g1-06-creative":{"21":"요지","22":"주제","23":"제목"},
+    "2018:g1-09-creative":{"21":"요지","22":"주제","23":"제목"},
+    "2018:g1-11-creative":{"21":"요지","22":"주제","23":"제목"},
+    "2018:g2-03-creative":{"21":"요지","22":"주제","23":"제목"},
+    "2018:g2-06-creative":{"21":"주제","22":"제목","23":"제목"},
+    "2018:g2-09-creative":{"20":"요지","22":"주제","23":"제목"},
+    "2018:g2-11-creative":{"21":"요지","22":"주제","23":"제목"},
+    "2018:g3-06-creative":{"21":"요지","22":"주제","23":"제목"},
+    "2019:g1-03-creative":{"20":"주제","22":"요지","23":"제목"},
+    "2019:g2-03-creative":{"21":"요지","22":"주제","23":"제목"},
+    "2019:g2-06-creative":{"20":"요지","23":"주제","24":"제목"}
+  };
+  const standard = {20:'주장',22:'요지',23:'주제',24:'제목'};
+  const type = q => exceptions[key(q)]?.[q.number] || standard[q.number] || '빈칸추론';
+  return {type, creative, archive, form, sitting, categories, code, category, practice, series, session, label, source, key, id};
 })();

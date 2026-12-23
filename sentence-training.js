@@ -7,12 +7,11 @@
     if (name) el.className = name;
     return el;
   };
-  const types = {20:'주장', 22:'요지', 23:'주제', 24:'제목'};
   const prompts = {
-    20:'다음 글에서 필자가 주장하는 바로 가장 적절한 것은?',
-    22:'다음 글의 요지로 가장 적절한 것은?',
-    23:'다음 글의 주제로 가장 적절한 것은?',
-    24:'다음 글의 제목으로 가장 적절한 것은?'
+    주장:'다음 글에서 필자가 주장하는 바로 가장 적절한 것은?',
+    요지:'다음 글의 요지로 가장 적절한 것은?',
+    주제:'다음 글의 주제로 가장 적절한 것은?',
+    제목:'다음 글의 제목으로 가장 적절한 것은?'
   };
   const choose = {title:'정답 선택', seconds:60};
   const plans = {
@@ -24,7 +23,7 @@
   const exam = window.SentenceExam;
   const blank = q => q.number >= 31 && q.number <= 34;
   const idOf = exam.id;
-  const title = q => exam.label(q) + ' · ' + q.number + '번 · ' + (types[q.number] || '빈칸추론');
+  const title = q => exam.label(q) + ' · ' + q.number + '번 · ' + exam.type(q);
   const symbols = '①②③④⑤';
   const labels = {correct:'정답', wrong:'오답', missed:'미응답'};
   const table = 'english_sentence_items';
@@ -77,7 +76,7 @@
         $('back').textContent = '학생별 훈련 기록';
         $('privacy').textContent = '관리자 체험 모드입니다. 풀이와 근거는 학생 기록에 저장되지 않습니다.';
       }
-      const {data,error} = await client.from(table).select('exam_code,year,number')
+      const {data,error} = await client.from(table).select('exam_code,year,number,paper_guide')
         .order('year',{ascending:false}).order('exam_code',{ascending:false}).order('number');
       AppAccess.assertCurrent(access.version);
       if (error) throw error;
@@ -101,6 +100,7 @@
       if (requested) {
         const key = exam.key(requested);
         sessions[exam.category(requested)] = key;
+        archives[exam.category(requested)] = exam.archive(requested);
         selected[key + ':' + questionMode(requested)] = requested;
         selectCategory(exam.category(requested));
         renderMenu(questionMode(requested));
@@ -114,8 +114,8 @@
   }
 
   let category;
-  const sessions = {};
-  const questionMode = q => blank(q) ? 'blank' : q.number === 20 ? 'claim' : 'main';
+  const sessions = {}, archives = {};
+  const questionMode = q => blank(q) ? 'blank' : exam.type(q) === '주장' ? 'claim' : 'main';
   const questions = key => menu.filter(q => exam.key(q) === sessions[category] && questionMode(q) === key)
     .sort((a,b) => a.number - b.number);
 
@@ -124,11 +124,25 @@
     for (const button of document.querySelectorAll('[data-category]')) {
       button.setAttribute('aria-pressed', button.dataset.category === category);
     }
-    const exams = new Map(menu.filter(q => exam.category(q) === category).map(q => [exam.key(q),q]));
+    const candidates = menu.filter(q => exam.category(q) === category);
+    const hasNew = candidates.some(q => !exam.archive(q));
+    archives[category] ??= !hasNew;
+    $('collection').hidden = !hasNew || !candidates.some(exam.archive);
+    for (const button of document.querySelectorAll('[data-archive]')) {
+      const archive = button.dataset.archive === '1';
+      button.setAttribute('aria-pressed',String(archive === archives[category]));
+      button.onclick = () => {
+        if (busy || archive === archives[category]) return;
+        archives[category] = archive;
+        delete sessions[category];
+        selectCategory(category);
+      };
+    }
+    const exams = new Map(candidates.filter(q => exam.archive(q) === archives[category]).map(q => [exam.key(q),q]));
     const options = [];
     for (const [key,q] of exams) {
-      const suffix = category === 'csat' ? ' 수능 · 홀수형' : exam.practice(q) ? ' · 기출 변형' : ' · 기출 원문';
-      options.push(new Option(exam.session(q) + suffix,key));
+      const suffix = category === 'csat' && !exam.creative(q) ? ' 수능 · 홀수형' : ' · ' + exam.form(q);
+      options.push(new Option(exam.sitting(q) + suffix,key));
     }
     $('sitting').replaceChildren(...options);
     sessions[category] ||= options[0].value;
@@ -148,9 +162,12 @@
       b.setAttribute('aria-pressed', b.dataset.mode === mode);
     }
     const isPractice = exam.practice(list[0]);
-    $('origin').textContent = isPractice ? '기출 변형' : '기출 원문';
+    $('origin').textContent = exam.creative(list[0]) ? '실모기록 창작 문항' : exam.form(list[0]);
+    const main = questions('main');
+    if (main.length) document.querySelector('[data-mode="main"]').textContent = main[0].number + '~' + main.at(-1).number + '번';
     $('paper').textContent = exam.source(list[0]);
-    $('adaptation').hidden = !isPractice;
+    $('adaptation').hidden = !isPractice && !exam.creative(list[0]);
+    $('adaptation').textContent = isPractice ? '원문의 뜻과 선택지 순서를 유지하면서 일부 어휘를 더 쉬운 표현으로 바꿨어요.' : '기출의 소재와 출제 유형을 참고해 지문과 선택지를 새로 만들었어요.';
     const steps = [...plans[mode], {title:'근거 작성'}];
     $('flow').replaceChildren(...steps.map((step, i) => {
       const item = node('li');
@@ -165,7 +182,7 @@
       b.dataset.number = q.number;
       b.dataset.id = idOf(q);
       const last = lastResult(q);
-      const label = q.number + '번' + (types[q.number] ? ' ' + types[q.number] : '');
+      const label = q.number + '번' + (blank(q) ? '' : ' ' + exam.type(q));
       b.append(node('span',label));
       if (Object.hasOwn(labels,last)) b.append(node('small',labels[last],last));
       b.setAttribute('aria-label', exam.label(q) + ' ' + label + (labels[last] ? ', 최근 ' + labels[last] : ''));
@@ -185,8 +202,35 @@
     for (const b of document.querySelectorAll('.question')) {
       b.setAttribute('aria-pressed', b.dataset.id === idOf(q));
     }
-    $('start').textContent = q.number + '번 ' + (types[q.number] || '빈칸추론') + ' 시작하기 →';
+    $('booklet').hidden = !q.paper_guide;
+    if (q.paper_guide) {
+      $('original').href = SentencePaper.official + '#page=' + q.paper_guide.page;
+      const ready = SentencePaper.get(q);
+      $('fileStatus').textContent = ready ? '원문 준비 완료 · 이 창에서 바로 풀 수 있어요.' :
+        '시작할 때 평가원 PDF에서 지문과 선택지를 읽습니다. 준비가 끝난 뒤 시간이 시작돼요.';
+      $('fileLabel').hidden = !!ready;
+    }
+    $('start').textContent = q.number + '번 ' + exam.type(q) + ' 시작하기 →';
   }
+
+  const bookletItems = q => menu.filter(item => item.paper_guide && exam.key(item) === exam.key(q));
+  $('file').onchange = async () => {
+    const file = $('file').files[0];
+    $('file').value = '';
+    if (!file || busy) return;
+    const q = selection();
+    busy = $('setup').inert = true;
+    $('fileStatus').textContent = '기기에서 확인하고 있어요. 파일은 전송하지 않습니다.';
+    try {
+      await SentencePaper.open(file,bookletItems(q));
+      updatePicker();
+      if (!SentencePaper.get(q)) throw Error();
+    } catch {
+      $('fileStatus').textContent = '이 문항이 보이지 않아요. 평가원의 2027학년도 영어 홀수형 PDF를 선택해 주세요.';
+    } finally {
+      busy = $('setup').inert = false;
+    }
+  };
 
   async function loadQuestion(q) {
     if (busy || round || reflection) return;
@@ -194,24 +238,40 @@
     $('start').disabled = true;
     $('start').textContent = '준비 중…';
     $('setup').inert = $('result').inert = true;
+    let downloadFailed = false;
     try {
+      if (q.paper_guide && !SentencePaper.get(q)) {
+        downloadFailed = true;
+        $('start').textContent = '평가원 원문 준비 중…';
+        await SentencePaper.download(bookletItems(q));
+        if (!SentencePaper.get(q)) throw Error();
+        downloadFailed = false;
+      }
       const {data, error} = await client.from(table)
         .select('exam_code,year,number,reading,context,choices,paper_url,chunks,clue_sentences')
         .eq('exam_code',exam.code(q))
         .eq('year', q.year).eq('number', q.number).single();
       AppAccess.assertCurrent(access.version);
-      if (error || !data || idOf(data) !== idOf(q) || data.reading?.length !== 2 ||
-          (blank(q) && !(data.context?.length >= 2)) || data.choices?.length !== 5) throw Error();
-      current = data;
+      if (error || !data || idOf(data) !== idOf(q)) throw Error();
+      current = q.paper_guide ? {...data,...SentencePaper.get(q)} : data;
+      if (current.reading?.length !== 2 || (blank(q) && !(current.context?.length >= 2)) ||
+          current.choices?.length !== 5) throw Error();
       selected[sessions[category] + ':' + mode] = q;
       start();
     } catch {
-      showError('해당 문항을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.');
+      if (downloadFailed) {
+        toMenu();
+        selected[sessions[category] + ':' + mode] = q;
+      } else showError('해당 문항을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.');
     } finally {
       busy = false;
       $('setup').inert = $('result').inert = false;
       $('start').disabled = false;
       updatePicker();
+      if (downloadFailed) {
+        $('fileStatus').textContent = '자동으로 열지 못했어요. 위 문제지를 저장하고 아래에서 PDF를 선택하세요. 파일은 서버에 전송하지 않아요.';
+        $('booklet').scrollIntoView({block:'center'});
+      }
     }
   }
 
@@ -230,6 +290,19 @@
   // The English line stays in place when its own phrase-by-phrase reading opens.
   function readingHelp(sentence, i) {
     const parts = current.chunks?.[i];
+    if (typeof parts === 'string' && parts.trim() && sentence.includes('____') === parts.includes('____')) {
+      const block = node('details',null,'gloss ordered-gloss');
+      block.append(node('summary','해석 보기','gloss-toggle'));
+      const line = node('p');
+      for (const part of parts.split(/\s*\/\s*/)) line.append(node('span',part));
+      block.append(line);
+      block.ontoggle = () => {
+        block.firstChild.setAttribute('aria-expanded',String(block.open));
+        block.firstChild.textContent = block.open ? '해석 접기' : '해석 보기';
+        workInk?.resize?.();
+      };
+      return block;
+    }
     const roles = {S:'주어',V:'서술어',M:'수식어구',C:'연결어'};
     if (!Array.isArray(parts) || !parts.length ||
         !parts.every(p => Array.isArray(p) && p.length === 3 && Object.hasOwn(roles,p[0]) &&
@@ -349,7 +422,7 @@
 
   function renderOptions() {
     const field = node('fieldset');
-    field.append(node('legend', prompts[current.number] || '다음 빈칸에 들어갈 말로 가장 적절한 것을 고르시오.'));
+    field.append(node('legend', prompts[exam.type(current)] || '다음 빈칸에 들어갈 말로 가장 적절한 것을 고르시오.'));
     current.choices.forEach((text, i) => {
       const option = node('label', null, 'option');
       const input = node('input');
@@ -362,7 +435,7 @@
         $('advance').disabled = false;
       };
       const content = node('span', text);
-      if (current.number >= 23) content.lang = 'en';
+      if (!['주장','요지'].includes(exam.type(current))) content.lang = 'en';
       option.append(input, node('b', i+1), content);
       field.append(option);
     });
@@ -583,7 +656,7 @@
       const body = node('div');
       if (right || chosen) body.append(node('b',right && chosen ? '내 답 · 정답' : right ? '정답' : '내 답'));
       const source = node('p',choice);
-      if (current.number >= 23) source.lang = 'en';
+      if (!['주장','요지'].includes(exam.type(current))) source.lang = 'en';
       body.append(source);
       if (hasKorean) body.append(node('p',translations[i],'option-ko'));
       row.append(node('span',symbols[i]),body);
@@ -668,7 +741,7 @@
     const cards = node('div',null,'keyword-cards');
     const heading = node('div',null,'review-title');
     const title = node('h2','전체 지문');
-    title.append(node('small',exam.practice(current) ? '학습용 변형' : '수능 원문'));
+    title.append(node('small',exam.creative(current) ? '실모기록 창작' : exam.practice(current) ? '학습용 변형' : exam.series(current) + ' 원문'));
     const order = [...positions].sort((a,b) => a-b);
     heading.append(title,node('span','핵심 문장 ' + order.join('·') + '번 / 총 ' + sentences.length + '문장','focus-key'));
     const text = node('p',null,'passage');
@@ -789,6 +862,12 @@
   }
 
   function finish({answer, explanation, review:guide}, {pick, timeout, elapsed, fields}, evidence) {
+    if (current.localLines && guide) {
+      // Only the student's open booklet supplies the exam text.
+      guide.passage = guide.passage.map((s,i) => typeof s === 'number' ? s : current.localLines[i]);
+      if (guide.inference) guide.inference.evidence = guide.focus.map(n =>
+        [current.localLines[n-1],guide.ko.sentences[n-1]]);
+    }
     const verdict = pick === null ? 'missed' : pick === answer ? 'correct' : 'wrong';
     lastResult(current, verdict);
     screen('result');
@@ -820,14 +899,14 @@
     review.append(own);
     if (!access.isAdmin) {
       const link = node('a', '이 풀이의 선생님 피드백 확인 →', 'feedback-link');
-      link.href = 'sentence-feedback.html?attempt=' + encodeURIComponent(fields.p_id);
+      link.href = 'sentence-feedback.html?v=4&attempt=' + encodeURIComponent(fields.p_id);
       review.append(link);
     }
     const inference = inferenceReview(guide,answer);
     if (inference) review.append(inference);
     const reason = node(inference ? 'details' : 'div', null, 'reason');
     reason.append(inference ? node('summary','판단 근거 더 보기') : node('h2','판단 근거'), node('p',explanation));
-    review.append(reason);
+    if (!inference || guide.inference.connect !== explanation) review.append(reason);
     const complete = fullReview(guide,answer);
     if (complete) review.append(complete);
     else {
@@ -840,7 +919,7 @@
     if (current.paper_url) {
       try {
         const paper = new URL(current.paper_url);
-        if (paper.protocol === 'https:' && ['wdown.ebsi.co.kr','cdn.kice.re.kr','naltam.com'].includes(paper.hostname)
+        if (paper.protocol === 'https:' && ['wdown.ebsi.co.kr','cdn.kice.re.kr','cdn2.kice.re.kr','naltam.com'].includes(paper.hostname)
             && paper.pathname.toLowerCase().endsWith('.pdf')) {
           const link = node('a','원문 문제지에서 비교하기 ↗','paper-link');
           link.href = paper.href;
@@ -854,7 +933,7 @@
     const list = questions(mode);
     const following = list[list.findIndex(q => idOf(q) === idOf(current)) + 1];
     $('next').hidden = !following;
-    if (following) $('next').textContent = following.number + '번 ' + (types[following.number] || '빈칸추론') + ' 풀기 →';
+    if (following) $('next').textContent = following.number + '번 ' + exam.type(following) + ' 풀기 →';
   }
 
   function toMenu() {

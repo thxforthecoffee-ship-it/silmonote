@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="same-origin">
   <title>핵심 문장 훈련 · 실모기록</title>
-  <link rel="stylesheet" href="sentence-training.css?v=8">
+  <link rel="stylesheet" href="sentence-training.css?v=9">
   <link rel="stylesheet" href="sentence-ink.css?v=1">
 </head>
 <body>
@@ -52,6 +52,10 @@
           <button type="button" data-category="g3">고3 모평</button>
           <button type="button" data-category="csat">수능</button>
         </div>
+        <div id="collection" role="group" aria-label="문제 모음" hidden>
+          <button type="button" data-archive="0">최근 10개년</button>
+          <button type="button" data-archive="1">기존 훈련</button>
+        </div>
         <div class="session">
           <label for="sitting">시험 선택</label>
           <select id="sitting"></select>
@@ -66,10 +70,15 @@
           <h2>문항 선택 <span id="origin"></span></h2>
           <div id="questions" role="group" aria-label="문항 선택"></div>
           <p id="adaptation" hidden>원문의 뜻과 선택지 순서를 유지하면서 일부 어휘를 더 쉬운 표현으로 바꿨어요.</p>
+          <aside id="booklet" hidden>
+            <div><b>평가원 수능 원문 · 홀수형</b><a id="original" target="_blank" rel="noopener noreferrer">문제지 열기 ↗</a></div>
+            <p id="fileStatus" role="status"></p>
+            <label id="fileLabel">내 PDF로 열기<input type="file" id="file" accept=".pdf,application/pdf" class="sr"></label>
+          </aside>
           <button type="button" class="primary" id="start">훈련 시작</button>
         </div>
       </div>
-      <a class="feedback-link" id="feedbackHome" href="sentence-feedback.html?v=3" hidden>내 훈련 피드백 보기 →</a>
+      <a class="feedback-link" id="feedbackHome" href="sentence-feedback.html?v=4" hidden>내 훈련 피드백 보기 →</a>
       <p class="footnote" id="privacy">답을 확정하면 풀이 기록이 저장됩니다. 선생님은 단계별 시간과 제출한 근거를 볼 수 있어요.</p>
     </section>
     <section hidden id="training">
@@ -131,8 +140,9 @@
   </dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
   <script src="app-access.js"></script>
-  <script src="sentence-exam.js?v=1"></script>
+  <script src="sentence-exam.js?v=2"></script>
   <script src="sentence-ink.js?v=2"></script>
-  <script src="sentence-training.js?v=8"></script>
+  <script src="sentence-paper.js?v=1"></script>
+  <script src="sentence-training.js?v=9"></script>
 </body>
 </html>

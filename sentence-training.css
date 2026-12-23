@@ -342,3 +342,18 @@ details.reason summary { color:#415e83; font-weight:650; cursor:pointer; padding
   .passage-tools .gloss-toggle { padding:8px 10px; font-size:13px }
   .passage .sentence-ko { padding:9px 11px; font-size:15px }
 }
+
+#collection { display:flex; gap:5px; padding:4px; margin:20px auto 0; width:fit-content; background:#eff3f9; border-radius:12px }
+#collection button { min-height:40px; padding:0 18px; border-radius:9px; color:var(--muted); font-size:15px }
+#collection [aria-pressed=true] { color:var(--blue); background:white; font-weight:750; box-shadow:0 1px 4px #15386e15 }
+#booklet { background:#f2f6fe; border-radius:14px; padding:16px 18px; margin-top:18px; font-size:14px; line-height:1.6 }
+#booklet div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px }
+#booklet a,#fileLabel { color:var(--blue); font-weight:700; cursor:pointer }
+#fileLabel { display:inline-block; padding:6px 0 }
+#fileLabel:focus-within { outline:2px solid var(--blue) }
+#fileStatus { color:var(--muted); margin-top:5px }
+.ordered-gloss summary { display:inline-flex; align-items:center; cursor:pointer; list-style:none }
+.ordered-gloss summary::-webkit-details-marker { display:none }
+.sentence .ordered-gloss p { margin:10px 0 0; padding:10px 14px; background:#f2f6fe; border-radius:10px; font-size:16px; line-height:1.85; color:#1a3d76 }
+.ordered-gloss p span { display:inline; font:500 16px/1.85 system-ui,sans-serif; word-break:keep-all }
+.ordered-gloss p span+span:before { content:' / '; color:#8da8d1; font-weight:500 }

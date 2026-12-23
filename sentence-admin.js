@@ -14,7 +14,6 @@
   const feedbackFields = 'teacher_feedback,feedback_at,feedback_version';
   // Unsaved text survives closing a row or changing students, only in this page.
   const drafts = new Map();
-  const types = {20:'주장', 22:'요지', 23:'주제', 24:'제목'};
   const stamp = new Intl.DateTimeFormat('sv-SE', {
     timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit',
     hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'
@@ -226,7 +225,7 @@
     const what = node('div', null, 'attempt-what');
     what.append(node('strong',SentenceExam.series(item) + ' · ' + item.number + '번'),
       node('small',SentenceExam.session(item)),
-      node('small',(types[item.number] || '빈칸추론') + (SentenceExam.practice(item) ? ' · 표현 변형' : '')));
+      node('small',SentenceExam.type(item) + (SentenceExam.practice(item) ? ' · 표현 변형' : ' · ' + SentenceExam.form(item))));
     const result = node('div', null, 'attempt-result');
     const missed = item.choice == null;
     const correct = item.choice === item.correct_answer;
@@ -263,7 +262,7 @@
       let query = supabaseClient.from(table).select(fields)
         .order('created_at', {ascending:false}).order('id', {ascending:false});
       if (student) query = query.eq('student_id', student);
-      if (category === 'csat') query = query.eq('exam_code',category);
+      if (category === 'csat') query = query.like('exam_code','csat%');
       else if (category) query = query.like('exam_code',category + '-%');
       // Keyset paging keeps older attempts stable as new ones come in.
       if (cursor) query = query.or('created_at.lt.' + cursor.created_at + ',and(created_at.eq.' + cursor.created_at + ',id.lt.' + cursor.id + ')');

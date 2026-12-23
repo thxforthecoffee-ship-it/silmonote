@@ -12,7 +12,7 @@ async function open(browser, approved) {
     if (host === 'https://cdn.jsdelivr.net') return route.fulfill({ contentType: 'text/javascript', body: '' });
     if (host !== origin) return route.abort();
     if (pathname === '/index.html') return route.fulfill({ contentType: 'text/html', body: 'Login' });
-    if (!/^\/(?:sentence-training\.html|sentence-(?:training|ink|exam)\.(?:js|css)|app-access\.js)$/.test(pathname)) return route.abort();
+    if (!/^\/(?:sentence-training\.html|sentence-(?:training|ink|exam|paper)\.(?:js|css)|app-access\.js)$/.test(pathname)) return route.abort();
     return route.fulfill({ path: path.join(__dirname, '..', pathname) });
   });
   await page.addInitScript(approved => {
@@ -34,6 +34,10 @@ async function open(browser, approved) {
         paper_url:'https://wdown.ebsi.co.kr/test.pdf#page=3'
       });
     }
+    for (const number of [20,21,22]) drills.push({
+      exam_code:'g1-03-creative',year:2017,number,reading:['A first line.','A second line.'],
+      chunks:['첫 번째 / 문장','두 번째 / 문장'],context:[],choices:['A','B','C','D','E']
+    });
     window.attempts = [];
     window.supabase = { createClient: () => ({
       auth: { onAuthStateChange() {}, getUser: async () => ({ data: { user: { id: 'test' } } }) },
@@ -301,6 +305,23 @@ async function open(browser, approved) {
     assert.equal(await p.locator('#questions .missed').count(),1);
     await p.click('[data-mode="claim"]');
     assert.match(await p.innerText('#questions'),/20번 주장/);
+    await p.click('[data-category="g1"]');
+    assert.deepEqual(await p.locator('#questions button').allTextContents(),['20번 요지','21번 주제','22번 제목']);
+    assert.match(await p.innerText('#origin'),/창작/);
+    await p.click('[data-archive="1"]');
+    assert.match(await p.innerText('#origin'),/기출 변형/);
+    await p.click('[data-archive="0"]');
+    await p.click('#start');
+    await p.locator('#work .gloss-toggle').first().click();
+    assert.match(await work(),/첫 번째/);
+    await p.click('#advance');
+    assert.match(await work(),/글의 요지/);
+    await choose(1);
+    await p.click('#advance');
+    await p.fill('#reasonText','판단 근거');
+    await p.click('#submitReason');
+    await p.waitForSelector('#verdict');
+    assert.equal(await p.evaluate(()=>window.attempts.at(-1).p_exam_code),'g1-03-creative');
     console.log('Passed separate sessions, 22–24 sequence, access, phase timing, locked answers and delayed grading.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

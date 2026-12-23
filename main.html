@@ -106,12 +106,12 @@
         <a href="note.html">심화 오답노트 작성하러 가기 ➔</a>
       </div>
       <div class="training-card">
-      <a class="training-link" href="sentence-training.html?v=8">
+      <a class="training-link" href="sentence-training.html?v=9">
         <svg aria-hidden="true" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="14" r="8.5"/><path d="M10 2h4m-2 0v3m6.5 3 2-2M12 14l3-4"/></svg>
-        <span><strong>핵심 문장 훈련</strong><small>고1·고2 학평, 고3 모평과 수능의 22~24번을 연습하세요. 핵심 두 문장 1분 · 선택 1분</small></span>
+        <span><strong>핵심 문장 훈련</strong><small>고1·고2 학평부터 고3 모평·수능까지 최근 10개년을 연습하세요. 요지·주제·제목과 수능 주장·빈칸추론</small></span>
         <b aria-hidden="true">→</b>
       </a>
-      <a id="trainingFeedback" href="sentence-feedback.html?v=3">내 훈련 피드백</a>
+      <a id="trainingFeedback" href="sentence-feedback.html?v=4">내 훈련 피드백</a>
       </div>
     </div>
 
@@ -338,7 +338,7 @@
         if (isAdmin) {
           const link = document.getElementById('trainingFeedback');
           const training = document.querySelector('.training-link');
-          training.href = link.href = 'sentence-admin.html?v=5';
+          training.href = link.href = 'sentence-admin.html?v=6';
           training.querySelector('small').textContent = '학생별로 선택한 답과 근거, 단계별 소요 시간을 확인하고 피드백을 남기세요.';
           link.textContent = '학생별 훈련 기록';
         }
