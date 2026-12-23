@@ -317,7 +317,19 @@ async function open(browser, approved) {
     await p.click('#start');
     await p.locator('#work .gloss-toggle').first().click();
     assert.match(await work(),/첫 번째/);
+    const repeated = p.locator('[data-word=the]');
+    await repeated.nth(1).click();
+    assert.equal(await repeated.first().getAttribute('aria-pressed'),'false');
+    assert.match(await p.innerText('#wordCue'),/첫 번째/);
+    await repeated.first().click();
+    assert.equal(await p.locator('.sentence.has-clue').count(),2);
+    await p.click('#wordCount');
     await p.click('[data-word=river]');
+    await p.click('[data-word=rises]');
+    await repeated.first().click();
+    assert.match(await p.innerText('#wordCue'),/다른 문장/);
+    assert.equal(await p.locator('.sentence.has-clue').count(),1);
+    await p.click('[data-word=rises]');
     await p.click('[data-word=floods]');
     assert.equal(await p.locator('.word-pick[aria-pressed=true]').count(),2);
     assert.doesNotMatch(await work(),/인과 관계/);
@@ -327,7 +339,7 @@ async function open(browser, approved) {
     assert.doesNotMatch(await work(),/river|floods/);
     await choose(1);
     await p.click('#advance');
-    assert.match(await p.innerText('#pickedWords'),/river.*floods/);
+    assert.match(await p.innerText('#pickedWords'),/제시문 1.*river.*제시문 2.*floods/);
     assert.ok(await p.isDisabled('#submitReason'));
     await p.fill('#reasonText','판단 근거');
     await p.click('#submitReason');

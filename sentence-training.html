@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="same-origin">
   <title>핵심 문장 훈련 · 실모기록</title>
-  <link rel="stylesheet" href="sentence-training.css?v=10">
+  <link rel="stylesheet" href="sentence-training.css?v=11">
   <link rel="stylesheet" href="sentence-ink.css?v=1">
 </head>
 <body>
@@ -24,7 +24,7 @@
       <div class="intro">
         <div>
           <h1>핵심 문장 훈련</h1>
-          <p>두 문장에서 핵심어를 찾고, 그 관계로 글의 주제를 추론해 보세요.</p>
+          <p>두 문장에서 단서를 하나씩 찾고, 둘을 이어 글의 주제를 추론해 보세요.</p>
         </div>
         <svg class="illustration" viewBox="0 0 184 116" aria-hidden="true">
           <ellipse cx="93" cy="101" rx="78" ry="7" fill="#dee8f9"/>
@@ -91,7 +91,7 @@
       </div>
       <div id="workTools"></div>
       <aside id="wordGuide" hidden>
-        <span id="wordCue"></span>
+        <span id="wordCue" aria-live="polite"></span>
         <button type="button" id="wordCount" aria-live="polite" aria-label="선택한 핵심어 모두 해제"></button>
       </aside>
       <div class="panel" id="work"></div>
@@ -148,6 +148,6 @@
   <script src="sentence-exam.js?v=3"></script>
   <script src="sentence-ink.js?v=2"></script>
   <script src="sentence-paper.js?v=1"></script>
-  <script src="sentence-training.js?v=10"></script>
+  <script src="sentence-training.js?v=11"></script>
 </body>
 </html>

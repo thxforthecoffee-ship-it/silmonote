@@ -364,6 +364,8 @@ details.reason summary { color:#415e83; font-weight:650; cursor:pointer; padding
 #wordCount { flex:none; color:#15614e; font-size:14px; min-height:34px; opacity:1 }
 #wordCount:enabled { text-decoration:underline; text-underline-offset:3px }
 #pickedWords { margin:16px 0 0; overflow-wrap:anywhere }
+.sentence.has-clue .num { background:#126553; color:white }
+.sentence.has-clue .num::after { content:" ✓" }
 .sentence button.word-pick { display:inline; min-width:0; min-height:0; padding:0; vertical-align:baseline; font:inherit; color:inherit; text-align:inherit; letter-spacing:inherit; line-height:inherit; border-radius:3px; background:transparent; touch-action:manipulation; -webkit-tap-highlight-color:transparent }
 .sentence button.word-pick[aria-pressed=true] { background:#ffe579; box-shadow:0 0 0 1px #ebce51; color:#152f46 }
 @media(hover:hover){ .sentence button.word-pick[aria-pressed=false]:hover { background:#fff2b2 } }

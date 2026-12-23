@@ -368,15 +368,26 @@
   function paintWords() {
     if (!round) return;
     const count = round.words.size;
+    const marked = new Set([...round.words.values()].map(p => p.line));
     $('wordCount').textContent = count ? count + '/3 · 초기화' : '0/3';
     $('wordCount').disabled = count === 0;
-    $('wordCue').textContent = count >= 2
-      ? (blank(current) ? '두 단서가 빈칸의 내용과 어떻게 이어지나요?' : '어떤 관계인가요? 주제를 한 문장으로 떠올려 보세요.')
-      : '핵심어를 눌러 보세요. 두 단어가 어떻게 연결되나요?';
+    let hint = '두 문장에서 핵심어를 하나씩 눌러 보세요.';
+    if (marked.size > 1) {
+      hint = blank(current) ? '두 단서가 빈칸의 내용과 어떻게 이어지나요?' :
+        '두 단서가 어떻게 연결되나요? 한 문장으로 묶어 보세요.';
+    } else if (blank(current)) {
+      hint = count ? '다른 문장에서도 빈칸에 필요한 단서를 찾아보세요.' : '빈칸을 추론할 근거가 될 단어를 눌러 보세요.';
+    } else if (count) {
+      hint = (marked.has(1) ? '두 번째' : '첫 번째') + ' 문장에서도 단서를 찾아보세요.';
+    }
+    $('wordCue').textContent = hint;
     for (const el of $('work').querySelectorAll('.word-pick')) {
-      const active = round.words.has(el.dataset.word);
+      const active = round.words.has(el.dataset.pick);
       el.setAttribute('aria-pressed', String(active));
       el.setAttribute('aria-disabled', String(!active && count >= 3));
+    }
+    for (const row of $('work').querySelectorAll('.sentence')) {
+      row.classList.toggle('has-clue', marked.has(Number(row.dataset.line)));
     }
   }
   $('wordCount').onclick = () => {
@@ -385,19 +396,27 @@
     paintWords();
   };
 
-  function addWords(line, text) {
+  function addWords(line, text, position) {
     let start = 0;
     for (const match of text.matchAll(/[A-Za-z]+(?:['’‐-][A-Za-z]+)*/g)) {
       const word = match[0];
       line.append(text.slice(start,match.index));
       const btn = node('button',word,'word-pick');
       btn.dataset.word = word.toLowerCase();
+      // The same word can carry different meanings in two sentences.
+      btn.dataset.pick = position + ':' + btn.dataset.word;
       btn.type = 'button';
       btn.onclick = () => {
         if (!round || Date.now() >= round.end) return;
-        const key = btn.dataset.word;
+        const key = btn.dataset.pick;
         if (round.words.has(key)) round.words.delete(key);
-        else if (round.words.size < 3) round.words.set(key,word);
+        else if (round.words.size < 3) {
+          if (round.words.size === 2 && [...round.words.values()].every(p => p.line === position)) {
+            $('wordCue').textContent = '마지막 한 단어는 다른 문장에서 골라 보세요.';
+            return;
+          }
+          round.words.set(key, {line:position, word});
+        }
         else {
           $('wordCue').textContent = '최대 3개까지예요. 고른 단어를 다시 누르면 해제돼요.';
           return;
@@ -413,11 +432,13 @@
   function renderSentences(parent, sentences, answer = null, positions = []) {
     sentences.forEach((sentence, i) => {
       const row = node('div', null, 'sentence');
+      const position = positions[i] ?? i+1;
+      row.dataset.line = position;
       const line = node('p');
       line.lang = 'en';
       const [before, after] = sentence.split('____');
       if (answer) line.append(before);
-      else addWords(line,before);
+      else addWords(line,before,position);
       if (after !== undefined) {
         const gap = answer ? node('mark', current.choices[answer - 1]) : node('span', null, 'gap');
         if (!answer) {
@@ -426,7 +447,7 @@
         }
         line.append(gap);
         if (answer) line.append(after);
-        else addWords(line,after);
+        else addWords(line,after,position);
       }
       const body = node('div',null,'sentence-body');
       if (!answer && after !== undefined && blank(current)) {
@@ -607,7 +628,13 @@
 
   function lockChoice(timeout) {
     const {selected:pick, times} = round;
-    const words = [...round.words.values()];
+    const groups = new Map();
+    for (const {line,word} of round.words.values()) {
+      if (!groups.has(line)) groups.set(line, []);
+      groups.get(line).push(word);
+    }
+    const words = [...groups].sort(([a],[b]) => a - b).map(([n,list]) =>
+      (blank(current) ? n + '번 문장' : '제시문 ' + n) + ' · ' + list.join(', '));
     stop();
     const attempt = {
       pick, timeout, started:Date.now(),
@@ -633,7 +660,7 @@
     $('reasonText').maxLength = 2000-attempt.prefix.length;
     $('reasonPrompt').textContent = pick
       ? (blank(current) ? '어떤 단서들이 빈칸에 필요한 내용을 가리켰나요? 두 단서를 연결해 설명해 보세요.'
-        : '핵심어끼리 어떤 관계가 있나요? 그 관계에서 글의 주제를 어떻게 추론했는지 써 보세요.')
+        : '각 문장에서 찾은 두 단서를 연결해 보세요. 한쪽만 설명하는 선택지는 왜 제외했나요?')
       : '마지막까지 고민한 선택지나 답을 정하기 어려웠던 이유를 적어 보세요.';
     $('reasonText').value = '';
     $('reasonStatus').className = '';
@@ -810,13 +837,13 @@
     text.lang = 'en';
     const matches = keywords.map(() => []);
     const phrases = keywords.map(([phrase]) => phrase.toLowerCase());
-    const pattern = new RegExp(phrases.map(phrase =>
-      phrase.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gi');
+    const pattern = new RegExp('(?:' + [...phrases].sort((a,b) => b.length - a.length).map(phrase =>
+      phrase.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|') + ')(?![a-z])','gi');
     function annotate(parent, value) {
       let offset = 0;
       for (const hit of value.matchAll(pattern)) {
         const end = hit.index + hit[0].length;
-        if (/[a-z]/i.test(value.charAt(hit.index-1)) || /[a-z]/i.test(value.charAt(end))) continue;
+        if (/[a-z]/i.test(value.charAt(hit.index-1))) continue;
         const i = phrases.indexOf(hit[0].toLowerCase());
         if (i < 0) continue;
         const phrase = node('strong',hit[0],'key-hit');
@@ -845,7 +872,9 @@
       button.setAttribute('aria-pressed','false');
       const term = node('strong',en);
       term.lang = 'en';
-      const role = data.relation ? ['핵심어 1','핵심어 2','연결 단서'][i] : (i ? '정답 단서' : '중심 소재');
+      const intended = matches[i].find(hit => Number(hit.closest('mark')?.dataset.position) === positions[i]);
+      const role = intended ? positions[i] + '번 문장' :
+        (data.relation ? ['핵심어 1','핵심어 2','연결 단서'][i] : (i ? '정답 단서' : '중심 소재'));
       button.append(node('b',role),term,node('span',ko));
       button.disabled = !matches[i].length;
       button.onclick = () => {
@@ -853,7 +882,7 @@
         for (const card of cards.children) card.setAttribute('aria-pressed',String(active && card === button));
         matches.forEach((hits, j) => hits.forEach(hit => hit.classList.toggle('located',active && i === j)));
         if (active) {
-          const target = matches[i].find(hit => hit.closest('mark')) || matches[i][0];
+          const target = intended || matches[i].find(hit => hit.closest('mark')) || matches[i][0];
           const rect = target.getBoundingClientRect();
           if (rect.top < 0 || rect.bottom > innerHeight-20) target.scrollIntoView({block:'center'});
         }
