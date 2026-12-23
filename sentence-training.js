@@ -33,7 +33,22 @@
   let timer;
   let workInk, reasonInk, reflection;
 
-  const storageKey = q => 'silmonote:sentence:v1:' + access.user.id + ':' + idOf(q);
+  const storageKey = q => 'silmonote:sentence:v2:' + access.user.id + ':' + idOf(q);
+  function clearRetiredBadges() {
+    // Old result badges are kept on the device, separate from the submission.
+    const prefix = 'silmonote:sentence:v1:' + access.user.id + ':';
+    try {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith(prefix)) localStorage.removeItem(key);
+      }
+    } catch { /* Storage may be disabled. The current version ignores all v1 badges. */ }
+  }
+
+  function studentItem(q) {
+    return exam.revised(q) || (exam.code(q) === 'csat' && q.year >= 2027) ||
+      /^g3-0[69]-original$/.test(exam.code(q));
+  }
+
   function lastResult(q, result) {
     try {
       if (result) localStorage.setItem(storageKey(q), result);
@@ -67,6 +82,10 @@
       AppAccess.watch(client);
       access = await AppAccess.requireAccess(client);
       $('feedbackHome').hidden = access.isAdmin;
+      if (!access.isAdmin) {
+        clearRetiredBadges();
+        $('collection').remove();
+      }
       if (access.isAdmin) {
         if (new URLSearchParams(location.search).get('preview') !== '1') {
           location.replace('sentence-admin.html');
@@ -80,8 +99,10 @@
         .order('year',{ascending:false}).order('exam_code',{ascending:false}).order('number');
       AppAccess.assertCurrent(access.version);
       if (error) throw error;
-      if (!data?.length) return showError('현재 열려 있는 훈련 문항이 없습니다.');
-      menu = exam.latest(data);
+      // Filter before resolving bookmarks, including obsolete preview links.
+      const items = data || [];
+      menu = exam.latest(access.isAdmin ? items : items.filter(studentItem));
+      if (!menu.length) return showError('현재 열려 있는 훈련 문항이 없습니다.');
       for (const button of document.querySelectorAll('[data-category]')) {
         button.disabled = !menu.some(q => exam.category(q) === button.dataset.category);
         button.onclick = () => { if (!busy) selectCategory(button.dataset.category); };
@@ -125,20 +146,22 @@
       button.setAttribute('aria-pressed', button.dataset.category === category);
     }
     const candidates = menu.filter(q => exam.category(q) === category);
-    const hasNew = candidates.some(q => !exam.archive(q));
-    archives[category] ??= !hasNew;
-    $('collection').hidden = !hasNew || !candidates.some(exam.archive);
-    for (const button of document.querySelectorAll('[data-archive]')) {
-      const archive = button.dataset.archive === '1';
-      button.setAttribute('aria-pressed',String(archive === archives[category]));
-      button.onclick = () => {
-        if (busy || archive === archives[category]) return;
-        archives[category] = archive;
-        delete sessions[category];
-        selectCategory(category);
-      };
+    if (access.isAdmin) {
+      const hasNew = candidates.some(q => !exam.archive(q));
+      archives[category] ??= !hasNew;
+      $('collection').hidden = !hasNew || !candidates.some(exam.archive);
+      for (const button of document.querySelectorAll('[data-archive]')) {
+        const archive = button.dataset.archive === '1';
+        button.setAttribute('aria-pressed',String(archive === archives[category]));
+        button.onclick = () => {
+          if (busy || archive === archives[category]) return;
+          archives[category] = archive;
+          delete sessions[category];
+          selectCategory(category);
+        };
+      }
     }
-    const exams = new Map(candidates.filter(q => exam.archive(q) === archives[category]).map(q => [exam.key(q),q]));
+    const exams = new Map(candidates.filter(q => !access.isAdmin || exam.archive(q) === archives[category]).map(q => [exam.key(q),q]));
     const options = [];
     for (const [key,q] of exams) {
       const suffix = category === 'csat' && !exam.creative(q) ? ' 수능 · 홀수형' : ' · ' + exam.form(q);

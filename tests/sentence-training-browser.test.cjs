@@ -17,7 +17,7 @@ async function open(browser, approved) {
   });
   await page.addInitScript(approved => {
     const drills = [20, 24, 33].map(number => ({
-      exam_code:'csat', year: 2026, number, reading: [`Opening ${number}.`, `Second ${number}.`],
+      exam_code:'csat-creative-v2', year: 2026, number, reading: [`Opening ${number}.`, `Second ${number}.`],
       chunks: [
         [['S','Opening','첫 문장은'],['V',number+'.','여기까지입니다.']],
         [['S','Second','두 번째 문장은'],['V',number+'.','여기까지입니다.']]
@@ -27,7 +27,10 @@ async function open(browser, approved) {
         prompt:{ask:'Identify the request.',predict:'Predict the missing idea.'}} : null,
       choices: [1, 2, 3, 4, 5].map(i => `Option ${i}`)
     }));
-    for (const exam_code of ['g1-03-practice','g1-06-practice','g2-06-practice','g3-09-practice','g3-06-practice']) {
+    // Include retired rows to exercise filtering even with an old menu response.
+    drills.push({...drills[1],exam_code:'csat'});
+    for (const exam_code of ['g1-03-practice','g2-06-practice','g3-06-practice',
+        'g2-06-creative-v2','g3-09-original','g3-06-original']) {
       for (const number of [22,23,24]) drills.push({
         exam_code,year:2026,number,reading:[exam_code+' A'+number,exam_code+' B'+number],context:[],
         choices:[1,2,3,4,5].map(i=>exam_code+' option '+i),
@@ -38,7 +41,13 @@ async function open(browser, approved) {
       exam_code:'g1-03-creative',year:2017,number,reading:['A first line.','A second line.'],
       chunks:['첫 번째 / 문장','두 번째 / 문장'],context:[],choices:['A','B','C','D','E']
     });
-    drills.push({...drills.at(-3),exam_code:'g1-03-creative-v2',reading:['The river rises.','The bank floods.']});
+    for (const first of drills.slice(-3)) {
+      drills.push({...first,exam_code:'g1-03-creative-v2',reading:['The river rises.','The bank floods.']});
+    }
+    localStorage.setItem('silmonote:sentence:v1:test:2026-24','correct');
+    localStorage.setItem('silmonote:sentence:v1:test:csat-creative-v2-2026-24','wrong');
+    localStorage.setItem('silmonote:sentence:v1:another:2026-24','missed');
+    localStorage.setItem('silmonote:theme','light');
     window.attempts = [];
     window.supabase = { createClient: () => ({
       auth: { onAuthStateChange() {}, getUser: async () => ({ data: { user: { id: 'test' } } }) },
@@ -53,7 +62,7 @@ async function open(browser, approved) {
           keywords:[['gap','빈칸'],['crucial clue','결정적 단서']], focus:[3,4],
           inference:{evidence:[['crucial clue','First clue.'],['Before gap','Second clue.']],
             connect:'After grading only.',completed:['One ','inference','.']}
-        } : params.p_exam_code === 'csat' ? {
+        } : params.p_exam_code === 'csat-creative-v2' ? {
           passage:['Introduction.',1,'Evidence.',2,'Conclusion.'],
           keywords:[['Opening','처음'],['evidence','근거'],['Second','두 번째']]
         } : params.p_exam_code.endsWith('-v2') ? {
@@ -170,6 +179,13 @@ async function open(browser, approved) {
       assert.equal(await p.locator('.context-group,.full-review,.prediction,.inference,.blank-position,.review-choices,.sentence-ko').count(),0);
       assert.doesNotMatch(await work(), /Opening|Second|Before gap|Missing|After gap|Test explanation/);
     };
+    await p.waitForSelector('#setup #start');
+    assert.ok(await p.isHidden('#collection'));
+    assert.equal(await p.locator('#questions small').count(),0);
+    assert.deepEqual(await p.evaluate(() => Object.keys(localStorage).filter(
+      key => key.startsWith('silmonote:sentence:v1:test:'))),[]);
+    assert.equal(await p.evaluate(() => localStorage.getItem('silmonote:sentence:v1:another:2026-24')),'missed');
+    assert.equal(await p.evaluate(() => localStorage.getItem('silmonote:theme')),'light');
     await p.click('#start');
     await p.waitForSelector('#work');
     const toggles = p.locator('.gloss-toggle');
@@ -211,6 +227,7 @@ async function open(browser, approved) {
     assert.ok(await p.isVisible('#training'));
     await p.clock.runFor(1000);
     await grade(/정답/, 24, 2, [60000, null, 60000]);
+    assert.equal(await p.evaluate(() => localStorage.getItem('silmonote:sentence:v2:test:csat-creative-v2-2026-24')),'correct');
     assert.equal(await p.textContent('.passage'),'Introduction. Opening 24. Evidence. Second 24. Conclusion.');
     assert.deepEqual(await p.locator('.focus-sentence').allTextContents(), ['Opening 24.','Second 24.']);
     assert.equal(await p.locator('.keyword:enabled').count(),3);
@@ -271,32 +288,32 @@ async function open(browser, approved) {
     await grade(/오답/, 33, 1, [14000, 23000, 5000], true);
     await p.click('#list');
     await p.click('[data-category="g3"]');
-    await p.selectOption('#sitting','2026:g3-06-practice');
+    await p.selectOption('#sitting','2026:g3-06-original');
     assert.deepEqual(await p.locator('#questions button').allTextContents(),['22번 요지','23번 주제','24번 제목']);
     assert.ok(await p.isHidden('#types'));
-    assert.match(await p.innerText('#origin'),/기출 변형/);
+    assert.equal(await p.innerText('#origin'),'기출 원문');
     await p.click('#start');
     for (const number of [22,23,24]) {
       await p.waitForSelector('#work');
       assert.match(await p.innerText('#source'),/2026년 6월 고3 모평/);
-      assert.match(await work(),new RegExp('g3-06-practice A'+number));
+      assert.match(await work(),new RegExp('g3-06-original A'+number));
       assert.equal(await p.locator('.paper-link').count(),0);
       await p.clock.fastForward(15000);
       await p.click('#advance');
       await checkChoices();
-      assert.doesNotMatch(await work(),/practice A/);
+      assert.doesNotMatch(await work(),/original A/);
       await choose(2);
       await p.clock.fastForward(9000);
       await p.click('#advance');
       await grade(/정답/,number,2,[15000,null,9000]);
-      assert.equal(await p.evaluate(()=>window.attempts.at(-1).p_exam_code),'g3-06-practice');
+      assert.equal(await p.evaluate(()=>window.attempts.at(-1).p_exam_code),'g3-06-original');
       assert.ok(await p.isVisible('.paper-link'));
       if (number < 24) await p.click('#next');
     }
     assert.ok(await p.isHidden('#next'));
     await p.click('#list');
     assert.equal(await p.locator('#questions .correct').count(),3);
-    await p.selectOption('#sitting','2026:g3-09-practice');
+    await p.selectOption('#sitting','2026:g3-09-original');
     assert.equal(await p.locator('#questions .correct').count(),0);
     for (const cat of ['g1','g2']) {
       await p.click('[data-category="'+cat+'"]');
@@ -304,7 +321,7 @@ async function open(browser, approved) {
       assert.equal(await p.locator('#questions .correct').count(),0);
     }
     await p.click('[data-category="csat"]');
-    assert.match(await p.innerText('#origin'),/원문/);
+    assert.equal(await p.innerText('#origin'),'기출 기반 문항');
     assert.equal(await p.locator('#questions .missed').count(),1);
     await p.click('[data-mode="claim"]');
     assert.match(await p.innerText('#questions'),/20번 주장/);
@@ -312,9 +329,8 @@ async function open(browser, approved) {
     assert.deepEqual(await p.locator('#questions button').allTextContents(),['20번 요지','21번 주제','22번 제목']);
     assert.equal(await p.innerText('#origin'),'기출 기반 문항');
     assert.match(await p.innerText('#sitting option:checked'),/기출 기반 문항$/);
-    await p.click('[data-archive="1"]');
-    assert.match(await p.innerText('#origin'),/기출 변형/);
-    await p.click('[data-archive="0"]');
+    assert.ok(await p.isHidden('#collection'));
+    assert.equal(await p.locator('#sitting option[value$="-practice"]').count(),0);
     await p.click('#start');
     await p.locator('#work .gloss-toggle').first().click();
     assert.match(await work(),/첫 번째/);
