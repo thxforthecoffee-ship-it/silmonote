@@ -81,7 +81,7 @@
       AppAccess.assertCurrent(access.version);
       if (error) throw error;
       if (!data?.length) return showError('현재 열려 있는 훈련 문항이 없습니다.');
-      menu = data;
+      menu = exam.latest(data);
       for (const button of document.querySelectorAll('[data-category]')) {
         button.disabled = !menu.some(q => exam.category(q) === button.dataset.category);
         button.onclick = () => { if (!busy) selectCategory(button.dataset.category); };
@@ -95,7 +95,7 @@
         renderMenu(mode);
       };
       const params = new URLSearchParams(location.search);
-      const requested = menu.find(q => exam.code(q) === params.get('exam') &&
+      const requested = menu.find(q => exam.baseCode(exam.code(q)) === exam.baseCode(params.get('exam') || '') &&
         q.year === Number(params.get('year')) && q.number === Number(params.get('number')));
       if (requested) {
         const key = exam.key(requested);
@@ -282,7 +282,7 @@
     $('verdict').textContent = '';
     $('source').textContent = title(current);
     screen('training');
-    round = {index:0, plan:plans[mode], selected:null, times:{}};
+    round = {index:0, plan:plans[mode], selected:null, times:{}, words:new Map()};
     enterStage(Date.now());
     timer = setInterval(tick, 100);
   }
@@ -363,20 +363,70 @@
     return ordinal[n] ? ordinal[n] + ' 번째 문장' : n + '번째 문장';
   }
 
+  // Let the reader choose clues before seeing any answers. These markings are
+  // deliberately independent of the terms returned only after submission.
+  function paintWords() {
+    if (!round) return;
+    const count = round.words.size;
+    $('wordCount').textContent = count ? count + '/3 · 초기화' : '0/3';
+    $('wordCount').disabled = count === 0;
+    $('wordCue').textContent = count >= 2
+      ? (blank(current) ? '두 단서가 빈칸의 내용과 어떻게 이어지나요?' : '어떤 관계인가요? 주제를 한 문장으로 떠올려 보세요.')
+      : '핵심어를 눌러 보세요. 두 단어가 어떻게 연결되나요?';
+    for (const el of $('work').querySelectorAll('.word-pick')) {
+      const active = round.words.has(el.dataset.word);
+      el.setAttribute('aria-pressed', String(active));
+      el.setAttribute('aria-disabled', String(!active && count >= 3));
+    }
+  }
+  $('wordCount').onclick = () => {
+    if (!round) return;
+    round.words.clear();
+    paintWords();
+  };
+
+  function addWords(line, text) {
+    let start = 0;
+    for (const match of text.matchAll(/[A-Za-z]+(?:['’‐-][A-Za-z]+)*/g)) {
+      const word = match[0];
+      line.append(text.slice(start,match.index));
+      const btn = node('button',word,'word-pick');
+      btn.dataset.word = word.toLowerCase();
+      btn.type = 'button';
+      btn.onclick = () => {
+        if (!round || Date.now() >= round.end) return;
+        const key = btn.dataset.word;
+        if (round.words.has(key)) round.words.delete(key);
+        else if (round.words.size < 3) round.words.set(key,word);
+        else {
+          $('wordCue').textContent = '최대 3개까지예요. 고른 단어를 다시 누르면 해제돼요.';
+          return;
+        }
+        paintWords();
+      };
+      line.append(btn);
+      start = match.index + word.length;
+    }
+    line.append(text.slice(start));
+  }
+
   function renderSentences(parent, sentences, answer = null, positions = []) {
     sentences.forEach((sentence, i) => {
       const row = node('div', null, 'sentence');
       const line = node('p');
       line.lang = 'en';
       const [before, after] = sentence.split('____');
-      line.append(before);
+      if (answer) line.append(before);
+      else addWords(line,before);
       if (after !== undefined) {
         const gap = answer ? node('mark', current.choices[answer - 1]) : node('span', null, 'gap');
         if (!answer) {
           gap.append(node('span', 'blank', 'sr'));
           row.classList.add('with-gap');
         }
-        line.append(gap, after);
+        line.append(gap);
+        if (answer) line.append(after);
+        else addWords(line,after);
       }
       const body = node('div',null,'sentence-body');
       if (!answer && after !== undefined && blank(current)) {
@@ -451,9 +501,12 @@
     workInk?.destroy();
     $('work').replaceChildren();
     $('advance').disabled = !step.field;
+    $('wordGuide').hidden = !step.field;
+    if (!step.field) $('wordCue').textContent = '';
     if (step.field) {
       if (step.field === 'context') renderContext();
       else renderSentences($('work'),current.reading);
+      paintWords();
       $('tip').textContent = step.field === 'context' && current.clue_sentences
         ? '번호는 원문에서의 문장 순서입니다. 다음 단계에서는 선택지만 보입니다.'
         : '다음 단계로 넘어가면 문장과 필기가 사라집니다.';
@@ -547,15 +600,18 @@
     reasonInk = null;
     $('reasonText').value = '';
     $('lockedChoice').replaceChildren();
+    $('pickedWords').replaceChildren();
     $('reasonStatus').textContent = '';
     $('submitReason').disabled = true;
   }
 
   function lockChoice(timeout) {
     const {selected:pick, times} = round;
+    const words = [...round.words.values()];
     stop();
     const attempt = {
       pick, timeout, started:Date.now(),
+      prefix:words.length ? '내가 고른 핵심어 · ' + words.join(' / ') + '\n' : '',
       elapsed:times.reading + (times.context || 0) + times.choice,
       fields:{
         p_id:crypto.randomUUID(), p_owner:access.user.id,
@@ -572,8 +628,12 @@
       node('b', timeout ? '시간 종료' : '확정한 답'),
       node('span', pick ? symbols[pick-1] + ' ' + current.choices[pick-1] : '미응답')
     );
+    $('pickedWords').hidden = !words.length;
+    $('pickedWords').textContent = attempt.prefix;
+    $('reasonText').maxLength = 2000-attempt.prefix.length;
     $('reasonPrompt').textContent = pick
-      ? '어떤 표현이 결정적인 단서였나요? 그 단서가 선택한 답과 어떻게 이어지는지 적어 보세요.'
+      ? (blank(current) ? '어떤 단서들이 빈칸에 필요한 내용을 가리켰나요? 두 단서를 연결해 설명해 보세요.'
+        : '핵심어끼리 어떤 관계가 있나요? 그 관계에서 글의 주제를 어떻게 추론했는지 써 보세요.')
       : '마지막까지 고민한 선택지나 답을 정하기 어려웠던 이유를 적어 보세요.';
     $('reasonText').value = '';
     $('reasonStatus').className = '';
@@ -613,6 +673,8 @@
         $('reasonStatus').textContent = '선택 이유를 입력하거나 손글씨로 적어 주세요.';
         return;
       }
+      // Marking a word alone never satisfies the written-reason requirement.
+      if (attempt.prefix) evidence.text = (attempt.prefix + evidence.text).trim();
       const data = await sendAttempt(attempt, evidence);
       if (attempt !== reflection) return;
       if (!Number.isInteger(data.answer) || data.answer < 1 || data.answer > 5 || !data.explanation) throw Error('grade');
@@ -721,7 +783,7 @@
   }
 
   // Only a graded response carries this material. Insert text nodes exclusively.
-  function fullReview(data, answer) {
+  function fullReview(data, answer, explanation) {
     if (!data) return null;
     const {passage, keywords, focus} = data;
     if (!Array.isArray(passage) || ![1,2].every(n => passage.filter(s => s === n).length === 1) ||
@@ -783,7 +845,8 @@
       button.setAttribute('aria-pressed','false');
       const term = node('strong',en);
       term.lang = 'en';
-      button.append(node('b',i ? '정답 단서' : '중심 소재'),term,node('span',ko));
+      const role = data.relation ? ['핵심어 1','핵심어 2','연결 단서'][i] : (i ? '정답 단서' : '중심 소재');
+      button.append(node('b',role),term,node('span',ko));
       button.disabled = !matches[i].length;
       button.onclick = () => {
         const active = button.getAttribute('aria-pressed') === 'false';
@@ -797,7 +860,20 @@
       };
       cards.append(button);
     });
-    block.append(top,cards,heading);
+    block.append(top,cards);
+    if (hasText(data.relation)) {
+      const trace = node('section',null,'word-trace');
+      const label = node('h3','핵심어의 관계');
+      label.append(node('span',data.relation));
+      trace.append(label);
+      if (explanation) trace.append(node('p',explanation));
+      if (!blank(current)) {
+        const answerText = data.ko?.options?.[answer-1] || current.choices[answer-1];
+        trace.append(node('h3','두 단서로 추론한 ' + exam.type(current)),node('p',answerText,'deduction'));
+      }
+      block.append(trace);
+    }
+    block.append(heading);
     const controls = passageTranslations(text,data.ko?.sentences);
     if (controls) block.append(controls);
     block.append(text);
@@ -899,15 +975,16 @@
     review.append(own);
     if (!access.isAdmin) {
       const link = node('a', '이 풀이의 선생님 피드백 확인 →', 'feedback-link');
-      link.href = 'sentence-feedback.html?v=4&attempt=' + encodeURIComponent(fields.p_id);
+      link.href = 'sentence-feedback.html?v=5&attempt=' + encodeURIComponent(fields.p_id);
       review.append(link);
     }
     const inference = inferenceReview(guide,answer);
     if (inference) review.append(inference);
     const reason = node(inference ? 'details' : 'div', null, 'reason');
     reason.append(inference ? node('summary','판단 근거 더 보기') : node('h2','판단 근거'), node('p',explanation));
-    if (!inference || guide.inference.connect !== explanation) review.append(reason);
-    const complete = fullReview(guide,answer);
+    const explained = inference && guide.inference.connect === explanation;
+    const complete = fullReview(guide,answer,explained ? null : explanation);
+    if (!explained && !(complete && hasText(guide?.relation))) review.append(reason);
     if (complete) review.append(complete);
     else {
       // Older question sets may only include excerpts.

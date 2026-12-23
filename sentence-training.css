@@ -357,3 +357,25 @@ details.reason summary { color:#415e83; font-weight:650; cursor:pointer; padding
 .sentence .ordered-gloss p { margin:10px 0 0; padding:10px 14px; background:#f2f6fe; border-radius:10px; font-size:16px; line-height:1.85; color:#1a3d76 }
 .ordered-gloss p span { display:inline; font:500 16px/1.85 system-ui,sans-serif; word-break:keep-all }
 .ordered-gloss p span+span:before { content:' / '; color:#8da8d1; font-weight:500 }
+
+/* Optional self-selected clues stay independent of the answer key. */
+#wordGuide,#pickedWords { margin:0 0 12px; border-radius:12px; padding:10px 15px; background:#e9f5f2; color:#125747; font-size:15px; line-height:1.55; font-weight:600 }
+#wordGuide { display:flex; align-items:center; justify-content:space-between; gap:12px }
+#wordCount { flex:none; color:#15614e; font-size:14px; min-height:34px; opacity:1 }
+#wordCount:enabled { text-decoration:underline; text-underline-offset:3px }
+#pickedWords { margin:16px 0 0; overflow-wrap:anywhere }
+.sentence button.word-pick { display:inline; min-width:0; min-height:0; padding:0; vertical-align:baseline; font:inherit; color:inherit; text-align:inherit; letter-spacing:inherit; line-height:inherit; border-radius:3px; background:transparent; touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+.sentence button.word-pick[aria-pressed=true] { background:#ffe579; box-shadow:0 0 0 1px #ebce51; color:#152f46 }
+@media(hover:hover){ .sentence button.word-pick[aria-pressed=false]:hover { background:#fff2b2 } }
+.word-trace { background:#f2f6fd; border-radius:14px; padding:18px 20px; margin-top:14px; color:var(--ink) }
+.word-trace h3 { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:15px; color:#1f519c }
+.word-trace h3 span { display:inline-block; border-radius:8px; background:#ddeaff; padding:3px 8px; font-size:14px }
+.word-trace p { margin:8px 0 0; font-size:16px; line-height:1.75 }
+.word-trace p+h3 { margin-top:14px; border-top:1px solid #d7e3f4; padding-top:14px }
+.word-trace .deduction { font-weight:700 }
+@media(max-width:600px){
+  #wordGuide { padding:6px 10px; font-size:13px; gap:8px }
+  #wordCount { font-size:12px }
+  .word-trace { padding:12px 14px }
+  .word-trace p { font-size:15px }
+}

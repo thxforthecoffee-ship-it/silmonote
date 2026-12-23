@@ -38,6 +38,7 @@ async function open(browser, approved) {
       exam_code:'g1-03-creative',year:2017,number,reading:['A first line.','A second line.'],
       chunks:['첫 번째 / 문장','두 번째 / 문장'],context:[],choices:['A','B','C','D','E']
     });
+    drills.push({...drills.at(-3),exam_code:'g1-03-creative-v2',reading:['The river rises.','The bank floods.']});
     window.attempts = [];
     window.supabase = { createClient: () => ({
       auth: { onAuthStateChange() {}, getUser: async () => ({ data: { user: { id: 'test' } } }) },
@@ -55,6 +56,8 @@ async function open(browser, approved) {
         } : params.p_exam_code === 'csat' ? {
           passage:['Introduction.',1,'Evidence.',2,'Conclusion.'],
           keywords:[['Opening','처음'],['evidence','근거'],['Second','두 번째']]
+        } : params.p_exam_code.endsWith('-v2') ? {
+          passage:[1,'A sample.',2],keywords:[['river','강'],['floods','범람하다']],relation:'인과 관계'
         } : undefined;
         return { data: { answer: 2, explanation: 'Test explanation.', review } };
       },
@@ -314,14 +317,26 @@ async function open(browser, approved) {
     await p.click('#start');
     await p.locator('#work .gloss-toggle').first().click();
     assert.match(await work(),/첫 번째/);
+    await p.click('[data-word=river]');
+    await p.click('[data-word=floods]');
+    assert.equal(await p.locator('.word-pick[aria-pressed=true]').count(),2);
+    assert.doesNotMatch(await work(),/인과 관계/);
     await p.click('#advance');
     assert.match(await work(),/글의 요지/);
+    assert.ok(await p.isHidden('#wordGuide'));
+    assert.doesNotMatch(await work(),/river|floods/);
     await choose(1);
     await p.click('#advance');
+    assert.match(await p.innerText('#pickedWords'),/river.*floods/);
+    assert.ok(await p.isDisabled('#submitReason'));
     await p.fill('#reasonText','판단 근거');
     await p.click('#submitReason');
     await p.waitForSelector('#verdict');
-    assert.equal(await p.evaluate(()=>window.attempts.at(-1).p_exam_code),'g1-03-creative');
+    assert.equal(await p.evaluate(()=>window.attempts.at(-1).p_exam_code),'g1-03-creative-v2');
+    assert.match(await p.evaluate(()=>window.attempts.at(-1).p_reason_text),/river.*floods\n판단 근거/);
+    assert.match(await p.innerText('.word-trace'),/인과 관계/);
+    await p.click('#retry');
+    assert.equal(await p.locator('.word-pick[aria-pressed=true]').count(),0);
     console.log('Passed separate sessions, 22–24 sequence, access, phase timing, locked answers and delayed grading.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

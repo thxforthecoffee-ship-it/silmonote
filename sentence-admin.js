@@ -224,8 +224,8 @@
     who.append(node('strong', names.get(item.student_id) || '학생 · ' + item.student_id.slice(0,6)), time);
     const what = node('div', null, 'attempt-what');
     what.append(node('strong',SentenceExam.series(item) + ' · ' + item.number + '번'),
-      node('small',SentenceExam.session(item)),
-      node('small',SentenceExam.type(item) + (SentenceExam.practice(item) ? ' · 표현 변형' : ' · ' + SentenceExam.form(item))));
+      node('small',SentenceExam.sitting(item)),
+      node('small',SentenceExam.type(item) + (SentenceExam.practice(item) ? ' · 표현 변형' : ' · ' + SentenceExam.form(item) + (SentenceExam.creative(item) && !SentenceExam.revised(item) ? ' (초판)' : ''))));
     const result = node('div', null, 'attempt-result');
     const missed = item.choice == null;
     const correct = item.choice === item.correct_answer;

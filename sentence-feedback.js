@@ -84,6 +84,7 @@
   function card(item, token) {
     const article = make('article',null,'panel');
     const title = make('h2', SentenceExam.label(item) + ' · ' + item.number + '번 · ' + SentenceExam.type(item));
+    if (SentenceExam.creative(item) && !SentenceExam.revised(item)) title.append(' · 초판');
     const correct = item.choice === item.correct_answer;
     title.append(!item.choice ? make('b','미응답','missed') :
       correct ? make('b','정답','correct') : make('b','오답','wrong'));
