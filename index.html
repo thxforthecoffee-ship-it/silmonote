@@ -1,145 +1,310 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0e1428" />
     <title>실모기록 - 로그인/회원가입</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; margin: 0; padding: 40px; }
-        .container { width: min(400px, 100%); box-sizing: border-box; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-        h2 { text-align: center; color: #333; margin-bottom: 25px; }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; }
-        input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
-        button { width: 100%; padding: 12px; background-color: #4CAF50; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
-        button:hover { background-color: #45a049; }
-        .btn-secondary { background-color: #2196F3; }
-        .btn-secondary:hover { background-color: #0b7dda; }
-    </style>
-    <!-- Supabase SDK -->
+    <link rel="preload" href="assets/night-study.webp" as="image" type="image/webp" />
+    <link rel="stylesheet" href="login-night.css" />
+  </head>
+  <body>
+    <main>
+      <div class="art" aria-hidden="true"></div>
+      <div class="shade" aria-hidden="true"></div>
+      <div class="stars" aria-hidden="true"></div>
+      <form id="authForm" class="sheet" aria-label="실모기록 로그인" method="post">
+        <div class="brand">
+          <div class="mark" aria-hidden="true">
+            <svg viewBox="0 0 68 56">
+              <path
+                d="M34 48Q24 40 8 41V20Q21 19 34 29Q47 19 60 20V41Q44 40 34 48Z M34 29V47M4 25H2V46Q19 44 34 51Q49 44 66 46V25H64"
+              />
+              <path
+                d="M34 2Q34 13 42 14Q34 15 34 25Q33 15 25 14Q33 13 34 2Z"
+                fill="currentColor"
+                stroke="none"
+              />
+              <path
+                d="M17 12h6m-3-3v6m27-6h5m-2.5-2.5v5M13 26q9 0 16 6m10 0q7-6 16-6"
+                stroke-width="1.1"
+              />
+            </svg>
+          </div>
+          <h1>실모기록</h1>
+          <p lang="en">SILMO RECORD</p>
+        </div>
+        <p id="accessMessage" role="status" aria-live="polite"></p>
+        <div class="formrow" hidden id="nameRow">
+          <label for="name">이름</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4.5 21a7.5 6.5 0 0 1 15 0" />
+            </svg>
+            <input
+              id="name"
+              type="text"
+              autocomplete="name"
+              name="name"
+              disabled
+              placeholder="이름을 입력해 주세요"
+            />
+          </div>
+        </div>
+        <div class="formrow">
+          <label for="email">이메일</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4.5" width="19" height="15" rx="3" />
+              <path d="m3.5 6 7.5 6a1.6 1.6 0 0 0 2 0l7.5-6" />
+            </svg>
+            <input
+              id="email"
+              type="email"
+              autocomplete="username"
+              name="email"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+              placeholder="이메일을 입력해 주세요"
+            />
+          </div>
+        </div>
+        <div class="formrow">
+          <label for="password">비밀번호</label>
+          <div class="field">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4.5" y="10" width="15" height="11" rx="2.5" />
+              <path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14.5v2" />
+            </svg>
+            <input
+              id="password"
+              type="password"
+              autocomplete="current-password"
+              name="password"
+              required
+              placeholder="비밀번호를 입력해 주세요"
+            />
+            <button id="toggle" type="button" aria-label="비밀번호 보기" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12Q12-3 22 12Q12 27 2 12Z" />
+                <circle r="3" cx="12" cy="12" />
+                <path id="slash" d="M4 4 20 20" opacity="0" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <button id="submit" type="submit" disabled>로그인</button>
+        <div class="bottom">
+          <span id="question">처음이신가요?</span
+          ><button id="switch" type="button">회원가입 신청</button>
+        </div>
+
+        <noscript>로그인하려면 브라우저에서 자바스크립트를 허용해 주세요.</noscript>
+      </form>
+    </main>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
-<body>
+    <script>
+      const url = 'https://eseybtzpccvlddpsgwgb.supabase.co';
+      const key =
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzZXlidHpwY2N2bGRkcHNnd2diIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1ODgxODgsImV4cCI6MjEwMDE2NDE4OH0.Is4V1cqZgt98NVH47CzhOwPliYWuI68SGm-KkDe5FLY';
+      let supabaseClient;
 
-<div class="container">
-    <h2>실모기록 로그인</h2>
-    <p id="accessMessage" role="status" aria-live="polite"></p>
-    
-    <!-- 입력 폼 -->
-    <div class="form-group">
-        <label>이름 (회원가입 시 필수)</label>
-        <input type="text" id="name" placeholder="홍길동">
-    </div>
-    <div class="form-group">
-        <label>이메일</label>
-        <input type="email" id="email" placeholder="example@email.com">
-    </div>
-    <div class="form-group">
-        <label>비밀번호</label>
-        <input type="password" id="password" placeholder="6자리 이상 입력">
-    </div>
+      const messages = {
+        pending: '⏳ 가입 승인 대기 중입니다. 승인 후 다시 로그인해 주세요.',
+        login: '로그인 후 이용해 주세요.',
+        session: '로그인 상태가 변경되었습니다. 다시 로그인해 주세요.',
+      };
+      document.getElementById('accessMessage').textContent =
+        messages[new URLSearchParams(location.search).get('reason')] || '';
+      let authBusy = false;
+      function setAuthBusy(value) {
+        authBusy = value;
+        document.querySelectorAll('button').forEach((button) => (button.disabled = value));
+      }
 
-    <!-- 버튼 -->
-    <button onclick="handleLogin()" class="btn-secondary">로그인</button>
-    <button onclick="handleSignup()">회원가입 신청</button>
-</div>
-
-<script>
-    const url = "https://eseybtzpccvlddpsgwgb.supabase.co";
-    const key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzZXlidHpwY2N2bGRkcHNnd2diIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1ODgxODgsImV4cCI6MjEwMDE2NDE4OH0.Is4V1cqZgt98NVH47CzhOwPliYWuI68SGm-KkDe5FLY";
-    const supabaseClient = window.supabase.createClient(url, key);
-
-    const messages = {pending: '⏳ 가입 승인 대기 중입니다. 승인 후 다시 로그인해 주세요.', login: '로그인 후 이용해 주세요.', session: '로그인 상태가 변경되었습니다. 다시 로그인해 주세요.'};
-    document.getElementById('accessMessage').textContent = messages[new URLSearchParams(location.search).get('reason')] || '';
-    let authBusy = false;
-    function setAuthBusy(value) { authBusy = value; document.querySelectorAll('button').forEach(button => button.disabled = value); }
-
-    // 1. 회원가입 함수 (profiles 자동 생성)
-    async function handleSignup() {
+      // 회원가입 요청과 권한 확인은 기존 인증 흐름을 사용합니다.
+      async function handleSignup() {
         if (authBusy) return;
         const name = document.getElementById('name').value.trim();
         const email = document.getElementById('email').value.trim();
         const password = document.getElementById('password').value;
 
         if (!name || !email || !password) {
-            alert("이름, 이메일, 비밀번호를 모두 입력해 주세요!");
-            return;
+          alert('이름, 이메일, 비밀번호를 모두 입력해 주세요!');
+          return;
         }
 
         setAuthBusy(true);
         try {
-        // Auth 계정 생성
-        const { data, error } = await supabaseClient.auth.signUp({
+          // Auth 계정 생성
+          const { data, error } = await supabaseClient.auth.signUp({
             email: email,
             password: password,
-            options: { data: { name, full_name: name } }
-        });
+            options: { data: { name, full_name: name } },
+          });
 
-        if (error) {
-            alert("회원가입 실패: " + error.message);
+          if (error) {
+            alert('회원가입 실패: ' + error.message);
             return;
-        }
+          }
 
-        alert(data.session
-            ? '회원가입 신청이 완료되었습니다. 선생님의 승인 후 이용할 수 있습니다.'
-            : '가입 안내 이메일을 확인해 주세요. 이메일 확인과 선생님의 승인 후 이용할 수 있습니다.');
+          alert(
+            data.session
+              ? '회원가입 신청이 완료되었습니다. 선생님의 승인 후 이용할 수 있습니다.'
+              : '가입 안내 이메일을 확인해 주세요. 이메일 확인과 선생님의 승인 후 이용할 수 있습니다.',
+          );
+          setSignupMode(false);
         } catch (error) {
-            alert('회원가입을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.');
-        } finally { setAuthBusy(false); }
-    }
+          alert('회원가입을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        } finally {
+          setAuthBusy(false);
+        }
+      }
 
-    // 2. 로그인 함수
-    async function handleLogin() {
+      // 2. 로그인 함수
+      async function handleLogin() {
         if (authBusy) return;
         const email = document.getElementById('email').value.trim();
         const password = document.getElementById('password').value;
 
         if (!email || !password) {
-            alert("이메일과 비밀번호를 입력해 주세요!");
-            return;
+          alert('이메일과 비밀번호를 입력해 주세요!');
+          return;
         }
 
         setAuthBusy(true);
         try {
-        const { data: authData, error: authError } = await supabaseClient.auth.signInWithPassword({
+          const { data: authData, error: authError } = await supabaseClient.auth.signInWithPassword({
             email: email,
             password: password,
-        });
+          });
 
-        if (authError) {
-            alert("로그인 실패: " + authError.message);
+          if (authError) {
+            alert('로그인 실패: ' + authError.message);
             return;
-        }
+          }
 
-        const { data: isAdmin, error: adminError } = await supabaseClient.rpc('is_admin');
-        if (adminError || typeof isAdmin !== 'boolean') {
+          const { data: isAdmin, error: adminError } = await supabaseClient.rpc('is_admin');
+          if (adminError || typeof isAdmin !== 'boolean') {
             alert('접근 권한을 확인하지 못했습니다. 잠시 후 다시 로그인해 주세요.');
             return;
-        }
-        if (isAdmin) { window.location.href = 'admin.html'; return; }
-        const userId = authData.user.id;
-        const { data: profile, error: profileError } = await supabaseClient
+          }
+          if (isAdmin) {
+            window.location.href = 'admin.html';
+            return;
+          }
+          const userId = authData.user.id;
+          const { data: profile, error: profileError } = await supabaseClient
             .from('profiles')
             .select('is_approved')
             .eq('id', userId)
             .single();
 
-        if (profileError || !profile) {
-            alert("프로필 정보를 가져오는 데 실패했습니다.");
+          if (profileError || !profile) {
+            alert('프로필 정보를 가져오는 데 실패했습니다.');
             return;
-        }
+          }
 
-        if (profile.is_approved) {
-            alert("로그인 성공! 🚀");
-            window.location.href = "main.html";
-        } else {
-            alert("⏳ 아직 선생님의 승인을 받지 못했습니다.\n승인 후 다시 시도해 주세요!");
+          if (profile.is_approved) {
+            alert('로그인 성공! 🚀');
+            window.location.href = 'main.html';
+          } else {
+            alert('⏳ 아직 선생님의 승인을 받지 못했습니다.\n승인 후 다시 시도해 주세요!');
             document.getElementById('accessMessage').textContent = messages.pending;
+          }
+        } catch (error) {
+          alert('로그인을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        } finally {
+          setAuthBusy(false);
         }
-        } catch (error) { alert('로그인을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
-        finally { setAuthBusy(false); }
-    }
-</script>
+      }
 
-</body>
+      const authForm = document.getElementById('authForm');
+      const submitButton = document.getElementById('submit');
+      const modeButton = document.getElementById('switch');
+      const toggle = document.getElementById('toggle');
+      const passwordInput = document.getElementById('password');
+      const nameInput = document.getElementById('name');
+      const statusMessage = document.getElementById('accessMessage');
+      let signup = false;
+
+      function setPasswordVisible(visible) {
+        passwordInput.type = visible ? 'text' : 'password';
+        document.getElementById('slash').setAttribute('opacity', visible ? '1' : '0');
+        toggle.setAttribute('aria-label', visible ? '비밀번호 숨기기' : '비밀번호 보기');
+        toggle.setAttribute('aria-pressed', String(visible));
+      }
+
+      function setSignupMode(next) {
+        signup = next;
+        document.querySelector('main').classList.toggle('signup', signup);
+        document.getElementById('nameRow').hidden = !signup;
+        nameInput.disabled = !signup;
+        nameInput.required = signup;
+        passwordInput.value = '';
+        setPasswordVisible(false);
+        passwordInput.autocomplete = signup ? 'new-password' : 'current-password';
+        passwordInput.placeholder = signup ? '6자리 이상 입력해 주세요' : '비밀번호를 입력해 주세요';
+        if (signup) passwordInput.minLength = 6;
+        else passwordInput.removeAttribute('minlength');
+        submitButton.textContent = signup ? '회원가입 신청' : '로그인';
+        modeButton.textContent = signup ? '로그인' : '회원가입 신청';
+        document.getElementById('question').textContent = signup
+          ? '이미 계정이 있으신가요?'
+          : '처음이신가요?';
+        authForm.setAttribute('aria-label', signup ? '실모기록 회원가입' : '실모기록 로그인');
+        statusMessage.textContent = '';
+      }
+
+      toggle.addEventListener('click', () => setPasswordVisible(passwordInput.type === 'password'));
+      modeButton.addEventListener('click', () => {
+        if (authBusy) return;
+        setSignupMode(!signup);
+        if (signup) nameInput.focus();
+        else document.getElementById('email').focus();
+      });
+      authForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (authBusy || !supabaseClient) return;
+        if (signup) handleSignup();
+        else handleLogin();
+      });
+
+      try {
+        supabaseClient = window.supabase.createClient(url, key);
+        submitButton.disabled = false;
+      } catch {
+        setAuthBusy(true);
+        statusMessage.textContent = '로그인 기능을 불러오지 못했습니다. 새로고침해 주세요.';
+      }
+
+      // 별빛 효과는 장식용이며, 움직임 줄이기 설정을 따릅니다.
+      const stars = document.querySelector('.stars');
+      const lights = [
+        [13, 36, 7],
+        [23, 31, 12],
+        [33, 14, 7],
+        [45, 49, 11],
+        [43, 19, 10],
+        [35, 37, 6],
+        [28, 46, 13],
+        [36, 16, 7],
+        [38, 26, 7],
+        [29, 56, 7],
+        [40, 51, 5],
+        [25, 58, 8],
+        [27, 22, 10],
+        [56, 26, 6],
+        [51, 35, 9],
+      ];
+      lights.forEach(([x, y, d], index) => {
+        const star = document.createElement('i');
+        star.style.cssText =
+          '--x:' + x + '%;--y:' + y + '%;--d:' + d + 'px;--delay:-' + ((index * 1.37) % 4.4) + 's';
+        stars.append(star);
+      });
+    </script>
+  </body>
 </html>
